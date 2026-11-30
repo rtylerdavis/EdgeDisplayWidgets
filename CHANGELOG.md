@@ -34,6 +34,9 @@
   location line makes room for them
 - **Empty spaces**: a placement without a widget stays blank on the display
   instead of showing a warning
+- The YouTube list moved from its own tab to the widget's settings
+  (Plugins, or Configure on a YouTube tile). Entries in any list setting
+  move up and down there, and blank lines are dropped on save
 - **Quick actions from the heartbeat strip**: a tile option puts a button
   next to the clock that opens the quick action deck over the page, with
   its folders, pages and confirmations. It closes after a run goes through,

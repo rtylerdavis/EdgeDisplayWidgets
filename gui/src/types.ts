@@ -366,7 +366,6 @@ export interface WeatherPlace {
 export type View =
   | "theme"
   | "widgets"
-  | "youtube"
   | "actions"
   | "layout"
   | "system"

@@ -48,7 +48,8 @@ Einzelheiten je Desktop stehen in [Einrichtung und Entwicklung](docs/setup.de.md
   Hintergrundbildern.
 - **Ein Einstellungsfenster** in der Leiste und im Anwendungsmenü: Designs,
   Plugins, Layout mit grafischem Entwurf, Quick Actions; die Einstellungen
-  eines Widgets (auch der Ort fürs Wetter) liegen beim Widget. Änderungen
+  eines Widgets (auch der Ort fürs Wetter und die YouTube-Liste) liegen beim
+  Widget. Änderungen
   stehen sofort auf der Anzeige, ohne Neustart.
 - **Deutsch und Englisch.**
 

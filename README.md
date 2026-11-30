@@ -44,7 +44,7 @@ Details for each desktop are in [Setup and development](docs/setup.md#desktop-en
   industrial built in, more from the store, wallpapers included.
 - **A settings window** in the tray and the application menu: themes, plugins,
   layout with a visual designer, quick actions; a widget's settings (the
-  weather's place included) sit with the widget. Changes reach the display
+  weather's place and the YouTube list included) sit with the widget. Changes reach the display
   at once, without a restart.
 - **English and German.**
 
