@@ -37,6 +37,12 @@
 - The YouTube list moved from its own tab to the widget's settings
   (Plugins, or Configure on a YouTube tile). Entries in any list setting
   move up and down there, and blank lines are dropped on save
+- **Dock**: a heartbeat strip can stay put while the pages swipe. Switch on
+  Dock in Configure for a strip whose space runs along a whole edge of its
+  page (the full left or right column, the full top or bottom row; elsewhere
+  the switch is greyed out and says so). Its page keeps its look, the other
+  pages make room, and the designer shows the dock on them as a strip.
+  Widgets offer it with `"dockable": true` in their manifest
 - **Quick actions from the heartbeat strip**: a tile option puts a button
   next to the clock that opens the quick action deck over the page, with
   its folders, pages and confirmations. It closes after a run goes through,

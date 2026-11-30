@@ -10,7 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "shell" / "qml_kiosk"))
 
-from grid import spans, tracks  # noqa: E402
+from grid import dock_edge, dock_thickness, split_dock, spans, tracks  # noqa: E402
 
 
 def test_template_becomes_fixed_and_stretch():
@@ -80,3 +80,96 @@ def test_repeat_is_written_out():
     assert [t["stretch"] for t in tracks("32px repeat(2, minmax(0, 2fr)) 1fr")] == [
         0.0, 2.0, 2.0, 1.0,
     ]
+
+
+# ------------------------------------------------------------------ the dock
+
+
+def place(id, col, row, colspan=1, rowspan=1, **extra):
+    return {"id": id, "col": col, "row": row, "colspan": colspan, "rowspan": rowspan,
+            "variant": "", "options": {}, **extra}
+
+
+def page(columns, rows, widgets):
+    return {"id": "p", "title": "p", "columns": tracks(columns), "rows": tracks(rows), "widgets": widgets}
+
+
+@pytest.mark.parametrize("widget, edge", [
+    (place("a", 1, 1, 1, 4), "left"),
+    (place("a", 1, 1, 2, 4), "left"),           # two columns thick
+    (place("a", 5, 1, 1, 4), "right"),
+    (place("a", 1, 1, 5, 1), "top"),
+    (place("a", 1, 4, 5, 1), "bottom"),
+    (place("a", 1, 1, 1, 3), None),             # not the full height
+    (place("a", 2, 1, 1, 4), None),             # full height, but inside
+    (place("a", 1, 2, 5, 1), None),             # full width, but inside
+    (place("a", 1, 1, 5, 4), None),             # the whole page
+])
+def test_dock_edge(widget, edge):
+    assert dock_edge(widget, 5, 4) == edge
+
+
+def test_tyler_left_strip_docks_and_its_page_keeps_its_look():
+    # The maingames page: a thin heartbeat column on the left.
+    cols = "0.2fr 2.15fr 1.75fr 3.34fr 0.36fr"
+    home = page(cols, "1fr 1fr 1fr 1fr", [
+        place("heartbeat-vertical", 1, 1, 1, 4, dock=True),
+        place("discord", 2, 1, 1, 4),
+        place("cpu", 3, 1),
+        place("home-assistant", 5, 1, 1, 4),
+    ])
+    other = page("1fr 1fr", "1fr", [place("seerr", 1, 1)])
+    pages, dock = split_dock([home, other])
+    assert dock["edge"] == "left" and dock["page"] == 0
+    assert dock["widget"]["id"] == "heartbeat-vertical"
+    assert pages[1] is other
+    assert [w["id"] for w in pages[0]["widgets"]] == ["discord", "cpu", "home-assistant"]
+    assert [(w["col"], w["colspan"]) for w in pages[0]["widgets"]] == [(1, 1), (2, 1), (4, 1)]
+    assert len(pages[0]["columns"]) == 4
+
+    # On the panel (2560 wide, 12 margin and gap) the page without the dock,
+    # laid out right of it, puts every tile where the full page had it.
+    gap, total = 12, 2560 - 24
+    thick = dock_thickness(dock, total, gap)
+    full = spans(home["columns"], total, gap)
+    assert thick == pytest.approx(full[0][1])
+    rest = spans(pages[0]["columns"], total - thick - gap, gap)
+    for before, after in zip(full[1:], rest):
+        assert after[0] + thick + gap == pytest.approx(before[0])
+        assert after[1] == pytest.approx(before[1])
+
+
+def test_right_and_bottom_docks_drop_the_last_tracks():
+    pages, dock = split_dock([page("1fr 1fr 64px", "1fr 1fr", [
+        place("x", 1, 1), place("hb", 3, 1, 1, 2, dock=True)])])
+    assert dock["edge"] == "right" and dock_thickness(dock, 1000, 10) == 64
+    assert len(pages[0]["columns"]) == 2 and pages[0]["widgets"][0]["col"] == 1
+
+    pages, dock = split_dock([page("1fr", "1fr 1fr 40px", [
+        place("x", 1, 1), place("hb", 1, 3, 1, 1, dock=True)])])
+    assert dock["edge"] == "bottom" and len(pages[0]["rows"]) == 2
+
+
+def test_top_dock_moves_the_rows_up():
+    pages, dock = split_dock([page("1fr 1fr", "48px 1fr 1fr", [
+        place("hb", 1, 1, 2, 1, dock=True), place("x", 1, 2), place("y", 2, 3)])])
+    assert dock["edge"] == "top"
+    assert [(w["row"], w["rowspan"]) for w in pages[0]["widgets"]] == [(1, 1), (2, 1)]
+
+
+def test_only_the_first_valid_dock_counts():
+    inside = place("hb", 2, 1, 1, 1, dock=True)          # not on an edge: an ordinary tile
+    first = page("1fr 1fr 1fr", "1fr", [inside])
+    second = page("1fr 1fr", "1fr", [place("a", 1, 1, dock=True), place("b", 2, 1, dock=True)])
+    pages, dock = split_dock([first, second])
+    assert dock["page"] == 1 and dock["widget"]["id"] == "a"
+    assert pages[0] is first
+    # The second marked one on that page stays, now in the only column left.
+    assert [(w["id"], w["col"]) for w in pages[1]["widgets"]] == [("b", 1)]
+
+
+def test_no_dock_and_empty_spaces():
+    plain = [page("1fr", "1fr", [place("a", 1, 1)])]
+    assert split_dock(plain) == (plain, None)
+    blank = [page("1fr 1fr", "1fr", [place("", 1, 1, dock=True)])]
+    assert split_dock(blank)[1] is None

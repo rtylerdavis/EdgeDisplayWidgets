@@ -41,6 +41,11 @@ export interface WidgetPlacement {
   rowspan: number;
   variant?: string | null;
   options?: Record<string, unknown>;
+  /**
+   * Stays put while the pages swipe, along the edge its space runs along in
+   * full (see `findDock`). Left out rather than false when off.
+   */
+  dock?: boolean;
   /** Legacy placement by named grid area; the backend resolves it to col/row. */
   area?: string | null;
 }
@@ -203,6 +208,8 @@ export interface WidgetMeta {
   /** Only for installed widgets. */
   dependencies?: PluginDependencies;
   settings_page?: boolean;
+  /** May be docked: stay put along an edge while the pages swipe. */
+  dockable?: boolean;
 }
 
 /** What a plugin needs besides its own files. */

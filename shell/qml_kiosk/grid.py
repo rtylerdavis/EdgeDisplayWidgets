@@ -70,3 +70,105 @@ def spans(track_list: list[dict], total: float, gap: float) -> list[list[float]]
         out.append([start, size])
         start += size + gap
     return out
+
+
+# ------------------------------------------------------------------ the dock
+#
+# A dock is a tile that stays where it is while the pages swipe past: a
+# heartbeat strip down the left, say. It is a placement like any other on the
+# page it was designed on, marked `dock: true`, and it only docks from a space
+# that runs along a whole edge of that page: the full left or right column,
+# or the full top or bottom row. Its page keeps looking exactly as designed;
+# every other page is laid out in what the dock leaves free.
+
+EDGES = ("left", "right", "top", "bottom")
+
+
+def dock_edge(widget: dict, columns: int, rows: int) -> str | None:
+    """The edge a placement runs along in full, or None.
+
+    A space covering the whole page runs along every edge and so along none.
+    The settings window applies the same rule (`dockEdge` in gridTracks.ts).
+    """
+    first_col, last_col = widget["col"], widget["col"] + widget["colspan"] - 1
+    first_row, last_row = widget["row"], widget["row"] + widget["rowspan"] - 1
+    full_height = first_row == 1 and last_row >= rows
+    full_width = first_col == 1 and last_col >= columns
+    if full_height and full_width:
+        return None
+    if full_height:
+        if first_col == 1:
+            return "left"
+        if last_col >= columns:
+            return "right"
+    if full_width:
+        if first_row == 1:
+            return "top"
+        if last_row >= rows:
+            return "bottom"
+    return None
+
+
+def split_dock(pages: list[dict]) -> tuple[list[dict], dict | None]:
+    """The pages with the dock taken out, and the dock.
+
+    The first placement marked `dock` that sits on a whole edge becomes the
+    dock; any other marked one stays where it is, as an ordinary tile. Its
+    page loses the tracks it covered, and the placements after them move up
+    or left, so that page is drawn exactly as before in the narrower room.
+
+    The dock comes back as its placement, its edge, and the tracks of its
+    page along the axis it is measured on (columns for left and right), with
+    the ones it covers: enough to work out its thickness for any window size.
+    """
+    for p, page in enumerate(pages):
+        columns, rows = len(page["columns"]), len(page["rows"])
+        for w, widget in enumerate(page["widgets"]):
+            if not widget.get("dock") or not widget.get("id"):
+                continue
+            edge = dock_edge(widget, columns, rows)
+            if edge is None:
+                continue
+            across = edge in ("left", "right")
+            axis = "columns" if across else "rows"
+            start, span = ("col", "colspan") if across else ("row", "rowspan")
+            first = widget[start] - 1
+            count = min(widget[span], len(page[axis]) - first)
+            dock = {
+                "widget": widget,
+                "edge": edge,
+                "page": p,
+                "tracks": page[axis],
+                "first": first,
+                "count": count,
+            }
+            rest = page[axis][:first] + page[axis][first + count:]
+            others = []
+            for i, other in enumerate(page["widgets"]):
+                if i == w:
+                    continue
+                moved = dict(other)
+                if first == 0:
+                    # A space overlapping the dock (the designer does not
+                    # make those) keeps what is left of it.
+                    begin = moved[start] - count
+                    moved[span] = max(1, moved[span] + min(0, begin - 1))
+                    moved[start] = max(1, begin)
+                others.append(moved)
+            home = dict(page, widgets=others, **{axis: rest})
+            return [home if i == p else pg for i, pg in enumerate(pages)], dock
+    return pages, None
+
+
+def dock_thickness(dock: dict, total: float, gap: float) -> float:
+    """How wide (left, right) or tall (top, bottom) the dock is, in pixels.
+
+    Measured on its own page's tracks across the whole `total`, so it is the
+    size its space had there before the dock was taken out.
+    """
+    laid = spans(dock["tracks"], total, gap)
+    if not laid:
+        return 0.0
+    first = laid[dock["first"]]
+    last = laid[dock["first"] + dock["count"] - 1]
+    return last[0] + last[1] - first[0]

@@ -66,6 +66,7 @@ class Bridge(QObject):
     def __init__(self, url: str | None = None) -> None:
         super().__init__()
         self._pages: list[dict] = []
+        self._dock: dict | None = None
         #: Last payload per module, so a widget mounting later is not blank.
         self._cache: dict = {}
         self._strings: dict = {}
@@ -185,11 +186,13 @@ class Bridge(QObject):
                         "rowspan": int(w.get("rowspan", 1) or 1),
                         "variant": w.get("variant") or "",
                         "options": w.get("options") or {},
+                        "dock": w.get("dock") is True,
                     }
                     for w in page.get("widgets", [])
                 ],
             })
-        self._pages = pages
+        # A docked tile stays put while the pages swipe; they share the rest.
+        self._pages, self._dock = grid.split_dock(pages)
 
     def _look(self) -> tuple:
         return (self._theme, self._metrics, self._effects, self._wallpapers)
@@ -199,8 +202,10 @@ class Bridge(QObject):
         # rebuilt even when the layout itself stayed the same.
         # So are the texts: `tr()` is read when a tile is built, so a new
         # language only reaches the display through a rebuild.
-        ids = sorted({w["id"] for page in self._pages for w in page["widgets"]})
-        return (self._pages, [(i, view_version(i)) for i in ids], self._strings)
+        ids = {w["id"] for page in self._pages for w in page["widgets"]}
+        if self._dock:
+            ids.add(self._dock["widget"]["id"])
+        return (self._pages, self._dock, [(i, view_version(i)) for i in sorted(ids)], self._strings)
 
     def reload(self) -> None:
         """Re-read the config after the settings window saved it.
@@ -219,6 +224,24 @@ class Bridge(QObject):
     @Property("QVariant", notify=pagesChanged)
     def pages(self):
         return self._pages
+
+    @Property("QVariant", notify=pagesChanged)
+    def dock(self):
+        """The docked tile: its placement and its edge, or None.
+
+        See grid.split_dock. The window draws it once, outside the pages.
+        """
+        if not self._dock:
+            return None
+        return {"widget": self._dock["widget"], "edge": self._dock["edge"]}
+
+    @Slot(float, float, result=float)
+    def dockThickness(self, total: float, gap: float) -> float:
+        """The dock's width (left, right) or height (top, bottom) in pixels.
+
+        `total` is the whole page along that axis, as its own page had it.
+        """
+        return grid.dock_thickness(self._dock, total, gap) if self._dock else 0.0
 
     @Slot(int, str, float, float, result="QVariant")
     def trackSpans(self, page: int, axis: str, total: float, gap: float):
@@ -426,5 +449,5 @@ class Bridge(QObject):
 
     @Slot(result=str)
     def summary(self) -> str:
-        widgets = sum(len(p["widgets"]) for p in self._pages)
+        widgets = sum(len(p["widgets"]) for p in self._pages) + (1 if self._dock else 0)
         return f"{len(self._pages)} Seiten, {widgets} Widgets"

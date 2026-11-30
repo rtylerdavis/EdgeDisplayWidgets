@@ -46,6 +46,26 @@ ApplicationWindow {
     readonly property int gap: theme && theme["gap"] ? parseInt(theme["gap"]) : Style.pageGap
 
     /*
+     * The dock: one tile that stays put while the pages swipe, along the
+     * edge it ran along on its own page (see grid.split_dock). The pages
+     * share what it leaves, and its own page is drawn as designed.
+     */
+    readonly property var dock: bridge.dock
+    readonly property bool docked: !!dock
+    readonly property string dockEdge: docked ? dock.edge : ""
+    readonly property bool dockAcross: dockEdge === "left" || dockEdge === "right"
+    /** Its width (left, right) or height (top, bottom), as on its own page. */
+    readonly property real dockSize: docked
+        ? bridge.dockThickness(dockAcross ? width - 2 * gap : height - 2 * gap, gap) : 0
+    /**
+     * From the window's edge to the pages on the dock's side: the margin,
+     * the dock, and the gap after it. The pages start right there, with no
+     * inset of their own on that side, so one sliding past is cut off a gap
+     * away from the dock rather than flush against it.
+     */
+    readonly property real dockRoom: docked ? gap + dockSize + gap : 0
+
+    /*
      * The pages are rebuilt from scratch whenever the layout changes, rather
      * than left to follow the model.
      *
@@ -58,6 +78,12 @@ ApplicationWindow {
     Loader {
         id: deck
         anchors.fill: parent
+        anchors.leftMargin: win.dockEdge === "left" ? win.dockRoom : 0
+        anchors.rightMargin: win.dockEdge === "right" ? win.dockRoom : 0
+        anchors.topMargin: win.dockEdge === "top" ? win.dockRoom : 0
+        anchors.bottomMargin: win.dockEdge === "bottom" ? win.dockRoom : 0
+        // A page sliding in or out goes under nothing: it stops at the dock.
+        clip: win.docked
         sourceComponent: pagesComponent
         /** The page that was open, to return to it after the rebuild. */
         property int wanted: 0
@@ -70,6 +96,28 @@ ApplicationWindow {
             deck.wanted = deck.item ? deck.item.currentIndex : 0;
             deck.sourceComponent = null;
             deck.sourceComponent = pagesComponent;
+            // Rebuilt with the pages, so a changed option or widget arrives.
+            dockTile.sourceComponent = null;
+            dockTile.sourceComponent = dockComponent;
+        }
+    }
+
+    Loader {
+        id: dockTile
+        active: win.docked
+        x: win.dockEdge === "right" ? win.width - win.gap - win.dockSize : win.gap
+        y: win.dockEdge === "bottom" ? win.height - win.gap - win.dockSize : win.gap
+        width: win.dockAcross ? win.dockSize : win.width - 2 * win.gap
+        height: win.dockAcross ? win.height - 2 * win.gap : win.dockSize
+        sourceComponent: dockComponent
+    }
+
+    Component {
+        id: dockComponent
+        PlacedTile {
+            modelData: win.dock ? win.dock.widget : ({ "id": "" })
+            theme: win.theme
+            confirm: ask
         }
     }
 
@@ -111,6 +159,10 @@ ApplicationWindow {
                          * outgoing ones.
                          */
                         anchors.margins: win.gap
+                        anchors.leftMargin: win.dockEdge === "left" ? 0 : win.gap
+                        anchors.rightMargin: win.dockEdge === "right" ? 0 : win.gap
+                        anchors.topMargin: win.dockEdge === "top" ? 0 : win.gap
+                        anchors.bottomMargin: win.dockEdge === "bottom" ? 0 : win.gap
 
                         /*
                          * [start, size] per track. Fixed tracks keep their
@@ -138,111 +190,15 @@ ApplicationWindow {
                         Repeater {
                             model: pageItem.page.widgets
 
-                            Tile {
-                                id: tile
-                                required property var modelData
-                                readonly property bool compact: modelData.variant === "compact"
+                            PlacedTile {
                                 readonly property var across: cells.extent(cells.columnSpans, modelData.col, modelData.colspan)
                                 readonly property var down: cells.extent(cells.rowSpans, modelData.row, modelData.rowspan)
-
                                 theme: win.theme
-                                // A space with no widget is a gap the layout
-                                // designer left on purpose: nothing is drawn.
-                                visible: modelData.id !== ""
-
+                                confirm: ask
                                 x: across[0]
                                 y: down[0]
                                 width: across[1]
                                 height: down[1]
-
-                                Loader {
-                                    id: loader
-                                    anchors.fill: parent
-
-                                    /*
-                                   * Each widget is handed only the modules it
-                                   * asked for, and decides itself what to do
-                                   * with each. Routing everything through one
-                                   * shared object instead made every widget
-                                   * recompute on every foreign frame, so tiles
-                                   * updated five times a second for data that
-                                   * arrives once.
-                                   */
-                                    Connections {
-                                        target: bridge
-                                        enabled: loader.item !== null && typeof loader.item.receive === "function"
-                                        function onModuleUpdated(module) {
-                                            // `|| []`: a store widget without the list
-                                            // would otherwise throw on every frame.
-                                            if ((loader.item.moduleNames || []).indexOf(module) >= 0)
-                                                loader.item.receive(module, bridge.cached(module));
-                                        }
-                                    }
-
-                                    /*
-                                     * The file is found by name, not by a
-                                     * table: `disk_usage` is `DiskUsage.qml`
-                                     * (see Bridge.viewUrl). A new widget
-                                     * therefore needs no entry here.
-                                     */
-                                    source: bridge.viewUrl(tile.modelData.id)
-
-                                    /*
-                                     * No file for this id: a widget that
-                                     * still has to be written, or one that is
-                                     * no longer installed. A tile without an
-                                     * id never gets here; it is an empty
-                                     * space from the layout designer and the
-                                     * tile is hidden.
-                                     */
-                                    Heading {
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.top: parent.top
-                                        visible: loader.source == ""
-                                        theme: win.theme
-                                        label: bridge.tr("kiosk.no_widget").replace("{id}", tile.modelData.id)
-                                    }
-
-                                    onLoaded: {
-                                        item.theme = Qt.binding(function () {
-                                            return win.theme;
-                                        });
-                                        // Bound, not assigned: the heartbeat
-                                        // strip has to follow the connection.
-                                        if (item.hasOwnProperty("online"))
-                                            item.online = Qt.binding(function () {
-                                                return bridge.online;
-                                            });
-                                        if (item.hasOwnProperty("compact"))
-                                            item.compact = tile.compact;
-                                        if (item.hasOwnProperty("confirm"))
-                                            item.confirm = ask;
-                                        if (item.hasOwnProperty("options"))
-                                            item.options = tile.modelData.options;
-                                        /*
-                                       * A widget may ask for its own inset. Which
-                                       * of the two applies is the tile's decision,
-                                       * because it depends on the tile's size (see
-                                       * Tile.insetV), and that is not known yet at
-                                       * this point: the layout runs later.
-                                       */
-                                        if (item.hasOwnProperty("padH"))
-                                            tile.widgetPadH = item.padH;
-                                        if (item.hasOwnProperty("padV"))
-                                            tile.widgetPadV = item.padV;
-                                        // Whatever arrived before this tile existed.
-                                        if (typeof item.receive === "function") {
-                                            var names = item.moduleNames || [];
-                                            for (var i = 0; i < names.length; i++) {
-                                                var m = names[i];
-                                                var cached = bridge.cached(m);
-                                                if (cached)
-                                                    item.receive(m, cached);
-                                            }
-                                        }
-                                    }
-                                }
                             }
                         }
                     }
@@ -288,8 +244,9 @@ ApplicationWindow {
         // through the loader and fall back to nothing while it is rebuilding.
         count: deck.item ? deck.item.count : 0
         currentIndex: deck.item ? deck.item.currentIndex : 0
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
+        // Under the pages, which a dock may have moved off the window's middle.
+        anchors.horizontalCenter: deck.horizontalCenter
+        anchors.bottom: deck.bottom
         anchors.bottomMargin: 4
     }
 }

@@ -1016,6 +1016,8 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             "author": manifest.get("author") or ("Edge Dash" if builtin else ""),
             "screenshots": 0,
             "icon_url": "",
+            # It may stay put while the pages swipe (a heartbeat strip).
+            "dockable": manifest.get("dockable") is True,
         }
         if plugin is not None:
             entry["author"] = plugin.install.get("author") or entry["author"]

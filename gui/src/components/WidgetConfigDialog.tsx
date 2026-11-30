@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import type { Edge } from "../lib/gridTracks";
 import { pick } from "../lib/localized";
 import { useStore } from "../store";
 import type { WidgetPlacement } from "../types";
@@ -22,13 +23,23 @@ import { CardIcon } from "./WidgetsView";
  * Keyed by widget id where it is used: choosing another widget opens a fresh
  * dialog with that widget's plugin settings.
  */
+/** What the Dock switch needs to know about this space and the others. */
+export interface DockState {
+  /** The edge this space runs along in full on its page, or null. */
+  edge: Edge | null;
+  /** Another space that docks already: one dock at a time. */
+  elsewhere: { name: string; page: string } | null;
+}
+
 export function WidgetConfigDialog({
   placement,
+  dock,
   onEdit,
   onChangeWidget,
   onClose,
 }: {
   placement: WidgetPlacement;
+  dock: DockState;
   onEdit: (update: (w: WidgetPlacement) => WidgetPlacement, key?: string) => void;
   onChangeWidget: () => void;
   onClose: () => void;
@@ -128,7 +139,9 @@ export function WidgetConfigDialog({
             />
           ))}
 
-        {id && variants.length === 0 && options.length === 0 && (
+        {meta?.dockable && <DockSwitch placement={placement} dock={dock} onEdit={onEdit} />}
+
+        {id && variants.length === 0 && options.length === 0 && !meta?.dockable && (
           <p className="hint">{t("layout.no_tile_options")}</p>
         )}
       </section>
@@ -175,6 +188,53 @@ export function WidgetConfigDialog({
         </section>
       )}
     </Modal>
+  );
+}
+
+/**
+ * Dock: the tile stays put while the pages swipe.
+ *
+ * Only a space along a whole edge of its page can dock, and only one tile at
+ * a time, so the switch is greyed out otherwise and says why. A space marked
+ * as docked that no longer qualifies (moved off the edge, say) keeps its
+ * switch, so the mark can still be taken off.
+ */
+function DockSwitch({
+  placement,
+  dock,
+  onEdit,
+}: {
+  placement: WidgetPlacement;
+  dock: DockState;
+  onEdit: (update: (w: WidgetPlacement) => WidgetPlacement, key?: string) => void;
+}) {
+  const { t } = useTranslation();
+  const on = placement.dock === true;
+  const blocked = !dock.edge || dock.elsewhere !== null;
+  const hint = !dock.edge
+    ? t(on ? "layout.dock_off_edge" : "layout.dock_needs_edge")
+    : dock.elsewhere
+      ? t("layout.dock_taken", dock.elsewhere)
+      : t("layout.dock_help", { edge: t(`layout.edge_${dock.edge}`) });
+  return (
+    <div className="row">
+      <label htmlFor="space-dock">{t("layout.dock")}</label>
+      <div className="control">
+        <input
+          id="space-dock"
+          type="checkbox"
+          checked={on}
+          disabled={blocked && !on}
+          onChange={(e) =>
+            onEdit((w) => {
+              const { dock: _dock, ...rest } = w;
+              return e.target.checked ? { ...rest, dock: true } : rest;
+            })
+          }
+        />
+        <div className={`hint${blocked && on ? " warn" : ""}`}>{hint}</div>
+      </div>
+    </div>
   );
 }
 

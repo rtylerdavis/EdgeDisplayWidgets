@@ -340,6 +340,26 @@ track's share and its width on the panel in pixels.
 A placement with an empty `id` is a space with no widget yet. The kiosk
 leaves it blank, so it also works as a deliberate gap.
 
+### The dock
+
+A tile can stay put while the pages swipe: a heartbeat strip down the left,
+say. Mark its placement `dock: true` (in the settings window: **Dock** in
+Configure on a widget that offers it, the two heartbeat strips). It docks
+from a space that runs along a whole edge of its page: the full left or right
+column, or the full top or bottom row. Anywhere else the mark does nothing,
+and Configure greys the switch out and says why.
+
+Its own page looks exactly as designed. Every other page is laid out in what
+the dock leaves, so a page designed without it simply gets a little narrower
+(or shorter), and the designer draws the dock on those pages as a strip that
+is not part of their grid. One tile docks at a time: the first marked one, in
+page order, that sits on an edge.
+
+```yaml
+    widgets:
+      - { id: heartbeat-vertical, col: 1, row: 1, rowspan: 4, dock: true }
+```
+
 ![Pomodoro, disks and sensors on the second page](screenshots/kiosk-tools.png)
 
 ---

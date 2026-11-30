@@ -348,6 +348,28 @@ und ihre Breite auf der Anzeige in Pixeln.
 Ein Eintrag mit leerer `id` ist ein Feld ohne Widget. Der Kiosk lässt es leer,
 es taugt also auch als gewollte Lücke.
 
+### Andocken
+
+Eine Kachel kann beim Wischen stehen bleiben, etwa ein Herzschlag-Streifen am
+linken Rand. Dafür bekommt ihr Eintrag `dock: true` (im Einstellungsfenster:
+**Andocken** unter Einstellen bei einem Widget, das es anbietet, den beiden
+Herzschlag-Streifen). Andocken geht von einem Feld, das an einem ganzen Rand
+seiner Seite entlangläuft: die ganze linke oder rechte Spalte oder die ganze
+obere oder untere Zeile. Anderswo bewirkt die Markierung nichts, und
+Einstellen graut den Schalter aus und sagt, warum.
+
+Die eigene Seite sieht genau so aus wie entworfen. Jede andere Seite wird in
+dem angelegt, was das Dock übrig lässt; eine Seite, die ohne Dock entworfen
+wurde, wird also nur etwas schmaler (oder niedriger), und der Entwurf zeigt
+das Dock dort als Streifen, der nicht zu ihrem Raster gehört. Es dockt nur
+eine Kachel auf einmal an: die erste markierte in Seitenreihenfolge, die an
+einem Rand sitzt.
+
+```yaml
+    widgets:
+      - { id: heartbeat-vertical, col: 1, row: 1, rowspan: 4, dock: true }
+```
+
 ![Pomodoro, Datenträger und Sensoren auf der zweiten Seite](screenshots/kiosk-tools.png)
 
 ---

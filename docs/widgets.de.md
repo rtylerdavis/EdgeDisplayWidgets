@@ -390,6 +390,14 @@ den Messwert-Widgets das Diagramm über einen `Loader` ganz weg, statt es auf
 `visible: false` zu setzen, denn ein verstecktes Diagramm hält weiter seine
 Textur.
 
+### Andocken
+
+`"dockable": true` bietet unter Einstellen **Andocken** für das Widget an:
+seine Kachel darf beim Wischen an einem Rand stehen bleiben (siehe Andocken in
+configuration.de.md). Gedacht für Streifen wie den Herzschlag; die Anzeige
+braucht dafür nichts, es ist dieselbe Kachel, nur außerhalb der Seiten
+gezeichnet.
+
 ### Optionen
 
 `options` beschreibt Felder, die im Layout-Editor unter der Kachel erscheinen,
