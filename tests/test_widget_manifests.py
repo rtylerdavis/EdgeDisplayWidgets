@@ -173,3 +173,18 @@ def test_module_choices_come_from_the_last_answer():
 
     assert _module_choices(Hub(), "ai") == (["", "claude", "codex"], ["", "Claude", "codex"])
     assert _module_choices(Hub(), "missing") == ([""], [""])
+
+
+def test_module_choices_can_name_their_list():
+    """`module:key` picks one of several lists a module offers."""
+    from backend.main import _module_choices
+
+    class Hub:
+        def snapshot(self):
+            return {"proxmox": {"data": {
+                "guest_choices": [{"value": "100", "label": "CT 100 · plex"}],
+                "storage_choices": [{"value": "pmhost1/local", "label": "local"}]}}}
+
+    assert _module_choices(Hub(), "proxmox:guest_choices") == (["", "100"], ["", "CT 100 · plex"])
+    assert _module_choices(Hub(), "proxmox:storage_choices")[0] == ["", "pmhost1/local"]
+    assert _module_choices(Hub(), "proxmox:nothing") == ([""], [""])

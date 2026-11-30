@@ -518,18 +518,22 @@ def _manifest_options(path: Path, manifest: dict[str, Any]) -> list[dict[str, An
         return []
 
 
-def _module_choices(hub: Any, module: str) -> tuple[list[str], list[str]]:
+def _module_choices(hub: Any, source: str) -> tuple[list[str], list[str]]:
     """The choices a module offers in its last answer, under `choices`.
 
     For widgets whose list of values only the module knows, such as the
     providers an AI-usage module currently reports. Each entry is
     `{"value": …, "label": …}`. The list starts with an empty entry, so the
     field can be cleared, the same as the sensor list.
+
+    `module:key` reads another list than `choices` from that answer, for a
+    module that offers several (Proxmox: its guests, and its storage).
     """
+    module, _, key = source.partition(":")
     frame = hub.snapshot().get(module) or {}
     data = frame.get("data") or {}
     values, labels = [""], [""]
-    for entry in data.get("choices") or []:
+    for entry in data.get(key or "choices") or []:
         if isinstance(entry, dict) and entry.get("value"):
             values.append(str(entry["value"]))
             labels.append(str(entry.get("label") or entry["value"]))
