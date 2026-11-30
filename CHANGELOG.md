@@ -34,6 +34,11 @@
   location line makes room for them
 - **Empty spaces**: a placement without a widget stays blank on the display
   instead of showing a warning
+- **Quick actions from the heartbeat strip**: a tile option puts a button
+  next to the clock that opens the quick action deck over the page, with
+  its folders, pages and confirmations. It closes after a run goes through,
+  on a tap outside, or after half a minute untouched. Plugins can use the
+  same button (`QuickActionsButton` in `import EdgeDash`)
 
 ### Fixed
 

@@ -4,7 +4,8 @@ import ".."
 
 /*
  * The strip along the top: state dot, state word, sequence number, uptime,
- * then the clock pushed to the right edge by a spacer.
+ * then the clock pushed to the right edge by a spacer, with the quick action
+ * button just before it when the tile asks for one.
  *
  * Its own padding (6 by 16) and font size (0.85rem) differ from every other
  * widget, because at 32 pixels tall the usual 12 pixel inset leaves no room.
@@ -17,7 +18,10 @@ Item {
     property var payload: null
     property bool online: false
     property var options: ({})
+    /** Set by the window: the shared confirm dialog, for the actions button. */
+    property var confirm: null
     readonly property bool showSeconds: options && options.show_seconds === true
+    readonly property bool showActions: options && options.show_actions === true
 
     property string nowText: ""
     function tick() {
@@ -128,6 +132,16 @@ Item {
         }
 
         Item { Layout.fillWidth: true }          // Pushes the clock to the right edge
+
+        // The quick action deck, one tap away, next to the clock.
+        QuickActionsButton {
+            visible: root.showActions
+            Layout.alignment: Qt.AlignVCenter
+            Layout.rightMargin: -6
+            theme: root.theme
+            confirm: root.confirm
+            size: 30
+        }
 
         Text {
             Layout.alignment: Qt.AlignVCenter

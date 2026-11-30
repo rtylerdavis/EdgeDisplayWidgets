@@ -12,5 +12,14 @@
   "symbol": "ti:heartbeat",
   "modules": [
     "heartbeat"
+  ],
+  "options": [
+    {
+      "key": "show_actions",
+      "type": "bool",
+      "label_key": "settings.widget.heartbeat.show_actions",
+      "help_key": "settings.widget.heartbeat.show_actions_help",
+      "default": false
+    }
   ]
 }
