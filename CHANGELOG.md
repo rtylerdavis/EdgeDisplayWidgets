@@ -20,11 +20,17 @@
   plugin's settings from the Plugins page, saved on their own since every
   space with that widget shares them
 - The widgets list under the design folds away, and starts folded
+- **Weather place search**: type a ZIP or postal code, a town, or
+  "City, ST", and pick the place; that sets the name and the coordinates
+  together. The weather settings moved from their own tab to the widget,
+  like every other widget's (Plugins, or Configure on a weather tile)
 - **Empty spaces**: a placement without a widget stays blank on the display
   instead of showing a warning
 
 ### Fixed
 
+- Typing a town into the weather's place name only renamed the tile: the
+  weather stayed for the old coordinates, by default somewhere in Germany
 - The kiosk reads `.5fr` as half a share and writes out `repeat(3, 1fr)`, as
   the settings window always did; before, both came out as equal shares
 
