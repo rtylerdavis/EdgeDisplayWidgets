@@ -47,6 +47,9 @@
 
 - The hourly strip stopped at 24 hours whatever the "hours ahead" setting,
   and the daily forecast was fetched but never shown
+- The hourly strip showed one hour less than "hours ahead" from half past
+  the hour on: the forecast starts at the current hour, which the tile drops
+  by then. Two spare hours are fetched now, and the tile shows the count set
 - Typing a town into the weather's place name only renamed the tile: the
   weather stayed for the old coordinates, by default somewhere in Germany
 - The kiosk reads `.5fr` as half a share and writes out `repeat(3, 1fr)`, as
