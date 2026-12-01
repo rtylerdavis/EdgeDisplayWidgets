@@ -163,6 +163,9 @@ class LockScreenConfig(BaseModel):
     slideshow_minutes: int = Field(default=5, ge=1, le=1440)
     #: How much the wallpaper is darkened under the text, in percent.
     dim: int = Field(default=25, ge=0, le=80)
+    #: A dark box under the clock and under the weather, its strength in
+    #: percent (0: none). Keeps them readable over light parts of a picture.
+    panel: int = Field(default=35, ge=0, le=90)
     quiet_start: str = "23:00"
     quiet_end: str = "08:00"
     quiet_off_minutes: int = Field(default=30, ge=0, le=720)

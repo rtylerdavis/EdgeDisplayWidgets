@@ -84,6 +84,8 @@ export interface LockScreenSettings {
   wallpapers: string[];
   slideshow_minutes: number;
   dim: number;
+  /** Strength of the box under the clock and the weather, percent; 0: none. */
+  panel: number;
   quiet_start: string;
   quiet_end: string;
   quiet_off_minutes: number;

@@ -32,6 +32,9 @@ def test_defaults_keep_the_edge_dark_on_lock():
     assert cfg.enabled is False
     assert (cfg.quiet_start, cfg.quiet_end, cfg.quiet_off_minutes) == ("23:00", "08:00", 30)
     assert cfg.weather == "today" and cfg.wallpapers == []
+    assert cfg.panel == 35, "a box under the text unless switched off"
+    with pytest.raises(ValidationError):
+        LockScreenConfig(panel=95)
 
 
 def test_times_and_names_are_checked():

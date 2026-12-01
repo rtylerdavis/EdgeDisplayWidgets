@@ -19,6 +19,7 @@ export const LOCK_DEFAULTS: LockScreenSettings = {
   wallpapers: [],
   slideshow_minutes: 5,
   dim: 25,
+  panel: 35,
   quiet_start: "23:00",
   quiet_end: "08:00",
   quiet_off_minutes: 30,
@@ -164,6 +165,25 @@ export function LockScreenCard({
                 onChange={(e) => set("dim", Number(e.target.value))}
               />
               <span className="muted">{value.dim}%</span>
+            </div>
+          </div>
+
+          <div className="row">
+            <label htmlFor="lock-panel">{t("lock.panel")}</label>
+            <div className="control">
+              <div className="inline">
+                <input
+                  id="lock-panel"
+                  type="range"
+                  min={0}
+                  max={90}
+                  step={5}
+                  value={value.panel}
+                  onChange={(e) => set("panel", Number(e.target.value))}
+                />
+                <span className="muted">{value.panel ? `${value.panel}%` : t("lock.panel_none")}</span>
+              </div>
+              <div className="hint">{t("lock.panel_help")}</div>
             </div>
           </div>
 

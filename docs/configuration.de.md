@@ -399,6 +399,7 @@ lock_screen:
   wallpapers: []           # Namen hochgeladener Bilder, vom Einstellungsfenster gesetzt
   slideshow_minutes: 5
   dim: 25                  # um wie viel Prozent die Bilder abgedunkelt werden
+  panel: 35               # dunkler Kasten unter Uhr und Wetter, Prozent; 0: keiner
   quiet_start: "23:00"     # Ruhezeit: dunkel nach quiet_off_minutes gesperrt
   quiet_end: "08:00"
   quiet_off_minutes: 30
