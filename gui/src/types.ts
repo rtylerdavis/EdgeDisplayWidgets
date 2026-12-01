@@ -421,6 +421,7 @@ export interface WeatherPlace {
 
 export type View =
   | "theme"
+  | "lockscreen"
   | "widgets"
   | "actions"
   | "layout"

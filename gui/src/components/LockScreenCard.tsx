@@ -2,8 +2,10 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { API_BASE, ApiError, api } from "../api/client";
+import { pick } from "../lib/localized";
 import { useStore } from "../store";
 import type { LockScreenSettings } from "../types";
+import { ModuleSettingsDialog } from "./WidgetsView";
 
 /** Everything but the wallpapers: those are saved the moment they change. */
 export type LockDraft = Omit<LockScreenSettings, "wallpapers">;
@@ -31,9 +33,11 @@ export function lockDraftOf(value: LockScreenSettings | undefined): LockDraft {
  * The Edge's lock screen: wallpapers with the clock and the weather while the
  * PC is locked, and the quiet hours in which it goes dark after a while.
  *
- * The settings are part of the Theme view's draft and its Save. The images
- * are not: an upload or a removal goes to the backend at once, which keeps
- * the files and the list together, and the draft is left as it is.
+ * The settings are the Lock screen view's draft, saved with its Save bar.
+ * The images are not: an upload or a removal goes to the backend at once,
+ * which keeps the files and the list together, and the draft is left as it
+ * is. An upload is a copy (in the dashboard's data folder): the original can
+ * go, and removing a picture here deletes only that copy.
  */
 export function LockScreenCard({
   value,
@@ -45,6 +49,9 @@ export function LockScreenCard({
   const { t } = useTranslation();
   const wallpapers = useStore((s) => s.settings?.lock_screen?.wallpapers ?? []);
   const adoptSettings = useStore((s) => s.adoptSettings);
+  const weather = useStore((s) => s.settings?.modules.weather);
+  const weatherMeta = useStore((s) => s.widgetMeta.weather);
+  const [weatherOpen, setWeatherOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const picker = useRef<HTMLInputElement>(null);
@@ -78,9 +85,6 @@ export function LockScreenCard({
 
   return (
     <div className="card">
-      <header>
-        <h3>{t("lock.title")}</h3>
-      </header>
       <div className="row">
         <label htmlFor="lock-enabled">{t("lock.enabled")}</label>
         <div className="control">
@@ -191,18 +195,39 @@ export function LockScreenCard({
           <div className="row">
             <label htmlFor="lock-weather">{t("lock.weather")}</label>
             <div className="control">
-              <select
-                id="lock-weather"
-                value={value.weather}
-                onChange={(e) => set("weather", e.target.value as LockDraft["weather"])}
-              >
-                {(["off", "now", "today", "hours", "days"] as const).map((mode) => (
-                  <option key={mode} value={mode}>
-                    {t(`lock.weather_${mode}`)}
-                  </option>
-                ))}
-              </select>
-              <div className="hint">{t("lock.weather_help")}</div>
+              <div className="inline">
+                <select
+                  id="lock-weather"
+                  value={value.weather}
+                  onChange={(e) => set("weather", e.target.value as LockDraft["weather"])}
+                >
+                  {(["off", "now", "today", "hours", "days"] as const).map((mode) => (
+                    <option key={mode} value={mode}>
+                      {t(`lock.weather_${mode}`)}
+                    </option>
+                  ))}
+                </select>
+                <button type="button" className="btn small" onClick={() => setWeatherOpen(true)}>
+                  {t("lock.weather_settings")}
+                </button>
+              </div>
+              {value.weather !== "off" && weather && !weather.enabled ? (
+                <div className="hint warn">{t("lock.weather_disabled")}</div>
+              ) : (
+                <div className="hint">
+                  {weather?.name
+                    ? t("lock.weather_place", { place: String(weather.name) })
+                    : t("lock.weather_help")}
+                </div>
+              )}
+              {weatherOpen && (
+                <ModuleSettingsDialog
+                  title={pick(weatherMeta?.name, "Weather")}
+                  modules={["weather"]}
+                  page={null}
+                  onClose={() => setWeatherOpen(false)}
+                />
+              )}
             </div>
           </div>
 

@@ -504,10 +504,13 @@ standardmäßig dunkel. Mit dem Sperrbildschirm zeigt er stattdessen Bilder
 mit der Uhr und auf Wunsch dem Wetter. Das Dashboard ist für diese Zeit
 entladen, nichts davon wird gezeichnet oder ist per Berührung erreichbar.
 
-Eingerichtet wird er im Einstellungsfenster unter `Theme`: einschalten,
-Bilder hinzufügen (PNG, JPEG oder WebP, auf die 2560 × 720 des Edge
-zugeschnitten; mehrere wechseln sich ab), Uhr, Wetter und Ruhezeit wählen.
-Die Bilder liegen in `~/.local/share/edge-dashboard/lockscreen`.
+Eingerichtet wird er im Einstellungsfenster unter `Sperrbildschirm`:
+einschalten, Bilder hinzufügen (PNG, JPEG oder WebP, auf die 2560 × 720 des
+Edge zugeschnitten; mehrere wechseln sich ab), Uhr, Wetter und Ruhezeit
+wählen. Der Ort fürs Wetter ist der des Wetter-Plugins, dort eine
+Schaltfläche entfernt. Die Bilder werden nach
+`~/.local/share/edge-dashboard/lockscreen` kopiert, die Originale können also
+weg; ein Bild im Einstellungsfenster zu entfernen löscht diese Kopie.
 
 ```yaml
 lock_screen:

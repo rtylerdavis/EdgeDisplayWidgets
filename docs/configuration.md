@@ -489,10 +489,12 @@ the PC is locked. With the lock screen on, it shows pictures with the clock
 and, if wanted, the weather instead. The dashboard is unloaded for that
 time, so nothing of it is drawn or reachable by touch.
 
-Set it up in the settings window under `Theme`: switch it on, add pictures
-(PNG, JPEG or WebP, cropped to the Edge's 2560 × 720; several take turns),
-and pick the clock, the weather and the quiet hours. Pictures are kept in
-`~/.local/share/edge-dashboard/lockscreen`.
+Set it up in the settings window under `Lock screen`: switch it on, add
+pictures (PNG, JPEG or WebP, cropped to the Edge's 2560 × 720; several take
+turns), and pick the clock, the weather and the quiet hours. The weather's
+place is the weather plugin's, one button away there. Pictures are copied
+into `~/.local/share/edge-dashboard/lockscreen`, so the originals can go;
+removing one in the settings window deletes that copy.
 
 ```yaml
 lock_screen:
