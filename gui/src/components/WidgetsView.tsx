@@ -740,7 +740,7 @@ function WidgetCard({
  * show, now reached from the widget that needs it. The form itself lives in
  * ModuleSettings.tsx, shared with the layout designer's Configure dialog.
  */
-function ModuleSettingsDialog({
+export function ModuleSettingsDialog({
   title,
   modules,
   page,

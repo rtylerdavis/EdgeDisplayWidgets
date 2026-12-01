@@ -6,7 +6,6 @@ import { useDraft } from "../lib/useDraft";
 import { useStore } from "../store";
 import { pick } from "../lib/localized";
 import type { Localized, Settings } from "../types";
-import { type LockDraft, LockScreenCard, lockDraftOf } from "./LockScreenCard";
 import { SaveBar } from "./SaveBar";
 
 /** Language choices for the *kiosk*; the window's own language is in the menu. */
@@ -15,8 +14,6 @@ const DISPLAY_LANGUAGES = ["auto", "en", "de"];
 interface ThemeDraft {
   default_theme: string;
   default_language: string;
-  /** The lock screen, saved with the rest; its images are not in here. */
-  lock_screen: LockDraft;
 }
 
 export function ThemeView() {
@@ -36,7 +33,6 @@ export function ThemeView() {
         ? {
             default_theme: settings.default_theme,
             default_language: settings.default_language ?? "auto",
-            lock_screen: lockDraftOf(settings.lock_screen),
           }
         : null,
     [settings],
@@ -86,11 +82,6 @@ export function ThemeView() {
           </div>
         </div>
       </div>
-
-      <LockScreenCard
-        value={draft.lock_screen}
-        onChange={(next) => edit((d) => ({ ...d, lock_screen: next }))}
-      />
 
       <SaveBar
         dirty={dirty}
