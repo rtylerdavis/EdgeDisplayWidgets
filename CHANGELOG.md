@@ -8,8 +8,10 @@
   and (configurable) the weather instead of a dark Edge. The dashboard is
   unloaded meanwhile, so nothing of it shows or answers touch. Set up in its
   own tab, Lock screen: pictures are copied in and take turns, the weather
-  plugin's settings are a button away, and quiet hours let the Edge go dark a
-  set time after locking at night and come back in the morning
+  plugin's settings are a button away, a dark box under the clock and the
+  weather keeps them readable on light pictures, and quiet hours let the
+  Edge go dark a set time after locking at night and come back in the
+  morning
 
 ## 1.9.0 · 8 December 2026
 

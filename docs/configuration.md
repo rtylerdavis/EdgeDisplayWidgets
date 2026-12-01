@@ -506,6 +506,7 @@ lock_screen:
   wallpapers: []           # names of uploaded pictures, set by the settings window
   slideshow_minutes: 5
   dim: 25                  # percent the pictures are darkened by
+  panel: 35               # a dark box under the clock and the weather, percent; 0: none
   quiet_start: "23:00"     # quiet hours: dark after quiet_off_minutes locked
   quiet_end: "08:00"
   quiet_off_minutes: 30

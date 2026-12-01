@@ -92,6 +92,7 @@ def lock_view(cfg: dict) -> dict:
         "wallpapers": [QUrl.fromLocalFile(str(folder / n)).toString() for n in names if (folder / n).is_file()],
         "slideshow_minutes": number("slideshow_minutes", 5, 1, 1440),
         "dim": number("dim", 25, 0, 80),
+        "panel": number("panel", 35, 0, 90),
     }
 
 

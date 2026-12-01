@@ -5,13 +5,14 @@ import "WeatherCodes.js" as Codes
  * What the Edge shows while the session is locked, when the lock screen is
  * switched on: the wallpapers (a slideshow when there are several, each
  * fading into the next), darkened by `dim`, with the clock on the left and,
- * if asked, the weather on the right.
+ * if asked, the weather on the right, its conditions as white line icons.
  *
  * Nothing here reacts to touch: the dashboard is unloaded while this shows
  * (see Main.qml), and a tap lands on the MouseArea that covers it all.
  *
  * The clock and the weather drift a few pixels every minute, so nothing sits
- * on the same pixels for a whole night.
+ * on the same pixels for a whole night. Each can sit on a dark box (`panel`)
+ * that keeps it readable over the light parts of a picture.
  *
  * `config` is bridge.lockScreen: enabled, clock (system, 24h, 12h), date,
  * seconds, weather (off, now, today, hours, days), wallpapers (file URLs),
@@ -152,6 +153,34 @@ Item {
             Behavior on y { NumberAnimation { duration: 3000; easing.type: Easing.InOutQuad } }
         }
 
+        // The boxes under the clock and the weather (`panel`, 0: none): they
+        // keep both readable where a picture is light. They drift with them.
+        readonly property real panel: (root.config && root.config.panel !== undefined ? root.config.panel : 35) / 100
+        Rectangle {
+            visible: stage.panel > 0
+            anchors.fill: clock
+            anchors.leftMargin: -44
+            anchors.rightMargin: -48
+            anchors.topMargin: -10
+            anchors.bottomMargin: -30
+            radius: 32
+            color: Qt.rgba(0, 0, 0, stage.panel)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.08)
+        }
+        Rectangle {
+            visible: stage.panel > 0 && weatherBlock.visible
+            anchors.fill: weatherBlock
+            anchors.leftMargin: -40
+            anchors.rightMargin: -40
+            anchors.topMargin: -26
+            anchors.bottomMargin: -26
+            radius: 32
+            color: Qt.rgba(0, 0, 0, stage.panel)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.08)
+        }
+
         Column {
             id: clock
             anchors.left: parent.left
@@ -230,10 +259,10 @@ Item {
             Row {
                 anchors.right: parent.right
                 spacing: 22
-                Text {
+                ShadowGlyph {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Codes.glyph(weatherBlock.current.weather_code, weatherBlock.current.is_day !== false)
-                    font.pixelSize: 112
+                    name: Codes.icon(weatherBlock.current.weather_code, weatherBlock.current.is_day !== false)
+                    size: 120
                 }
                 Shadowed {
                     anchors.verticalCenter: parent.verticalCenter
@@ -273,7 +302,7 @@ Item {
                                 var hour = new Date(Date.parse(times[i])).getHours()
                                 out.push({
                                     "head": root.twelveHour ? ((hour % 12 === 0 ? 12 : hour % 12) + (hour < 12 ? "a" : "p")) : (hour < 10 ? "0" + hour : "" + hour),
-                                    "icon": Codes.glyph((h.weather_code || [])[i], weatherBlock.daylight(times[i])),
+                                    "icon": Codes.icon((h.weather_code || [])[i], weatherBlock.daylight(times[i])),
                                     "value": weatherBlock.t((h.temperature || [])[i])
                                 })
                             }
@@ -284,7 +313,7 @@ Item {
                                 var day = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]))
                                 out.push({
                                     "head": day.toLocaleDateString(Qt.locale(), "ddd"),
-                                    "icon": Codes.glyph((d.weather_code || [])[j], true),
+                                    "icon": Codes.icon((d.weather_code || [])[j], true),
                                     "value": weatherBlock.t((d.temperature_max || [])[j]) + " " + weatherBlock.t((d.temperature_min || [])[j])
                                 })
                             }
@@ -295,13 +324,10 @@ Item {
                         required property var modelData
                         spacing: 4
                         Shadowed { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.head; pixelSize: 26; opacity: 0.75 }
-                        // A fixed height: emoji differ in how tall they are drawn.
-                        Text {
+                        ShadowGlyph {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            height: 56
-                            verticalAlignment: Text.AlignVCenter
-                            text: modelData.icon
-                            font.pixelSize: 44
+                            name: modelData.icon
+                            size: 58
                         }
                         Shadowed { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.value; pixelSize: 30 }
                     }
@@ -316,6 +342,28 @@ Item {
         target: bridge
         function onModuleUpdated(module) {
             if (module === "weather") root.weather = bridge.cached("weather")
+        }
+    }
+
+    /* A white line icon with the same soft dark copy behind it as the text. */
+    component ShadowGlyph: Item {
+        id: shadowGlyph
+        property string name: ""
+        property int size: 44
+        implicitWidth: size
+        implicitHeight: size
+        Glyph {
+            x: Math.max(2, shadowGlyph.size / 40)
+            y: Math.max(2, shadowGlyph.size / 40)
+            name: shadowGlyph.name
+            tint: "black"
+            size: shadowGlyph.size
+            opacity: 0.45
+        }
+        Glyph {
+            name: shadowGlyph.name
+            tint: "white"
+            size: shadowGlyph.size
         }
     }
 
