@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 LogLevel = Literal["TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
@@ -133,6 +133,59 @@ class PageConfig(BaseModel):
         return self
 
 
+LockWeather = Literal["off", "now", "today", "hours", "days"]
+LockClock = Literal["system", "24h", "12h"]
+
+
+class LockScreenConfig(BaseModel):
+    """What the Edge shows while the session is locked, instead of going dark.
+
+    Off by default: the Edge then goes dark on lock, as it always has. On, the
+    kiosk unloads the dashboard on lock and shows the wallpapers (uploaded in
+    the settings window, a slideshow when there are several) with the clock
+    and, if asked, the weather. Nothing on it reacts to touch.
+
+    Quiet hours (`quiet_start` to `quiet_end`, possibly across midnight) are
+    when a locked Edge goes dark after `quiet_off_minutes`; outside them it
+    stays on for as long as the session is locked. The lock watcher in the
+    Edge's device setup applies that schedule.
+    """
+
+    enabled: bool = False
+    clock: LockClock = "system"
+    date: bool = True
+    seconds: bool = False
+    # off, now (the current condition), today (and the high and low),
+    # hours (and the next hours), days (and the next days)
+    weather: LockWeather = "today"
+    #: Files in the lock screen folder (see backend/lockscreen.py), in order.
+    wallpapers: list[str] = Field(default_factory=list)
+    slideshow_minutes: int = Field(default=5, ge=1, le=1440)
+    #: How much the wallpaper is darkened under the text, in percent.
+    dim: int = Field(default=25, ge=0, le=80)
+    quiet_start: str = "23:00"
+    quiet_end: str = "08:00"
+    quiet_off_minutes: int = Field(default=30, ge=0, le=720)
+
+    @field_validator("quiet_start", "quiet_end")
+    @classmethod
+    def _clock_time(cls, value: str) -> str:
+        parts = str(value).strip().split(":")
+        if len(parts) != 2 or not all(p.isdigit() for p in parts):
+            raise ValueError("expected HH:MM")
+        hours, minutes = int(parts[0]), int(parts[1])
+        if not (0 <= hours < 24 and 0 <= minutes < 60):
+            raise ValueError("expected HH:MM")
+        return f"{hours:02d}:{minutes:02d}"
+
+    @field_validator("wallpapers")
+    @classmethod
+    def _plain_names(cls, value: list[str]) -> list[str]:
+        # Names of files in one folder, never paths: nothing in the config may
+        # point the kiosk at a file elsewhere.
+        return [v for v in value if isinstance(v, str) and v and "/" not in v and "\\" not in v and not v.startswith(".")]
+
+
 class AppConfig(BaseModel):
     server: ServerConfig = Field(default_factory=ServerConfig)
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
@@ -144,6 +197,7 @@ class AppConfig(BaseModel):
     default_language: str = "auto"
     modules: dict[str, ModuleConfig] = Field(default_factory=dict)
     pages: list[PageConfig] = Field(default_factory=list)
+    lock_screen: LockScreenConfig = Field(default_factory=LockScreenConfig)
 
     @model_validator(mode="before")
     @classmethod

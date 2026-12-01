@@ -57,6 +57,20 @@ ApplicationWindow {
     /** Its width (left, right) or height (top, bottom), as on its own page. */
     readonly property real dockSize: docked
         ? bridge.dockThickness(dockAcross ? width - 2 * gap : height - 2 * gap, gap) : 0
+    /*
+     * Locked, with the lock screen switched on (see LockScreen.qml): the
+     * pages and the dock are unloaded, not just covered, so nothing of the
+     * dashboard is drawn or reachable by touch until the session unlocks.
+     */
+    readonly property bool lockShown: bridge.lockShown
+    onLockShownChanged: {
+        if (lockShown) {
+            deck.wanted = deck.item ? deck.item.currentIndex : deck.wanted;
+            // A question asked just before the lock is not answered by it.
+            ask.close(false);
+        }
+    }
+
     /**
      * From the window's edge to the pages on the dock's side: the margin,
      * the dock, and the gap after it. The pages start right there, with no
@@ -77,6 +91,7 @@ ApplicationWindow {
      */
     Loader {
         id: deck
+        active: !win.lockShown
         anchors.fill: parent
         anchors.leftMargin: win.dockEdge === "left" ? win.dockRoom : 0
         anchors.rightMargin: win.dockEdge === "right" ? win.dockRoom : 0
@@ -104,7 +119,7 @@ ApplicationWindow {
 
     Loader {
         id: dockTile
-        active: win.docked
+        active: win.docked && !win.lockShown
         x: win.dockEdge === "right" ? win.width - win.gap - win.dockSize : win.gap
         y: win.dockEdge === "bottom" ? win.height - win.gap - win.dockSize : win.gap
         width: win.dockAcross ? win.dockSize : win.width - 2 * win.gap
@@ -204,6 +219,16 @@ ApplicationWindow {
                     }
                 }
             }
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        z: 150
+        active: win.lockShown
+        sourceComponent: LockScreen {
+            config: bridge.lockScreen
+            theme: win.theme
         }
     }
 

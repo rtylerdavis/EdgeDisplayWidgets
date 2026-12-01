@@ -29,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from loguru import logger
 from pydantic import BaseModel
 
-from . import autostart, host, plugin_layout, plugins, store
+from . import autostart, host, lockscreen, plugin_layout, plugins, store
 from .config import AppConfig, ModuleConfig, load_config
 from .hub import Hub
 from .joplin import JoplinError
@@ -378,6 +378,7 @@ def _settings_view(cfg: AppConfig) -> dict[str, Any]:
         "default_language": cfg.default_language,
         "modules": modules,
         "pages": [p.model_dump() for p in cfg.pages],
+        "lock_screen": cfg.lock_screen.model_dump(),
     }
 
 
@@ -1519,6 +1520,46 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
         if isinstance(qa, dict):
             qa.pop("actions", None)
         view = await apply_settings(body)
+        return JSONResponse({"ok": True, "settings": view}, headers=_NO_STORE)
+
+    # ------------------------------------------------------ lock screen
+    #
+    # The wallpapers come in as the request body itself (the file's bytes),
+    # not as a form: the backend has no multipart parser, and one image per
+    # request is all the settings window sends. Stored, the name goes onto
+    # the end of `lock_screen.wallpapers` through the usual settings path,
+    # so the kiosk follows as it does for any other save.
+
+    @app.post("/api/lockscreen/wallpapers")
+    async def add_lock_wallpaper(request: Request) -> JSONResponse:
+        length = int(request.headers.get("content-length") or 0)
+        if length > lockscreen.MAX_BYTES:
+            raise HTTPException(413, "image too large")
+        data = await request.body()
+        try:
+            name = lockscreen.store(data)
+        except ValueError as exc:
+            raise HTTPException(415 if "image" in str(exc) else 413, str(exc)) from exc
+        current = list(current_cfg().lock_screen.wallpapers)
+        if name not in current:
+            current.append(name)
+        view = await apply_settings({"lock_screen": {"wallpapers": current}})
+        return JSONResponse({"ok": True, "name": name, "settings": view}, headers=_NO_STORE)
+
+    @app.get("/api/lockscreen/wallpapers/{name}")
+    async def get_lock_wallpaper(name: str) -> FileResponse:
+        path = lockscreen.path_of(name)
+        if path is None:
+            raise HTTPException(404, "no such wallpaper")
+        # Named by content: the same name is always the same picture.
+        return FileResponse(path, media_type=lockscreen.media_type(name),
+                            headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+    @app.delete("/api/lockscreen/wallpapers/{name}")
+    async def delete_lock_wallpaper(name: str) -> JSONResponse:
+        current = [n for n in current_cfg().lock_screen.wallpapers if n != name]
+        view = await apply_settings({"lock_screen": {"wallpapers": current}})
+        lockscreen.remove(name)
         return JSONResponse({"ok": True, "settings": view}, headers=_NO_STORE)
 
     config_lock = asyncio.Lock()
