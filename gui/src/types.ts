@@ -357,3 +357,18 @@ export type View =
   | "layout"
   | "system"
   | "about";
+
+/** One answer of the weather's place search (`/api/weather/places`). */
+export interface WeatherPlace {
+  /** How it reads on the tile: "Springfield, IL". */
+  label: string;
+  name: string;
+  admin1: string;
+  admin2: string;
+  country: string;
+  country_code: string;
+  lat: number;
+  lon: number;
+  timezone: string;
+  population: number | null;
+}

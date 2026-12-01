@@ -85,9 +85,9 @@ modules:
   weather:
     enabled: true
     interval: 600          # Open-Meteo empfiehlt mindestens zehn Minuten
-    name: ""
-    lat: 0
-    lon: 0
+    name: ""               # nur die Beschriftung; das Wetter gilt für lat/lon
+    lat: 0                 # alle drei setzt die Ortssuche im Reiter Wetter
+    lon: 0                 # des Einstellungsfensters
     timezone: "auto"
     units: "metric"        # metric | imperial
 

@@ -84,9 +84,9 @@ modules:
   weather:
     enabled: true
     interval: 600          # Open-Meteo recommends ≥ 10 min between polls
-    name: ""
-    lat: 0
-    lon: 0
+    name: ""               # only the label; the weather is for lat/lon
+    lat: 0                 # set all three with the place search in the
+    lon: 0                 # settings window's Weather tab
     timezone: "auto"
     units: "metric"        # metric | imperial
 

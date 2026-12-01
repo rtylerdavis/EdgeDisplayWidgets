@@ -4,11 +4,13 @@ import { useDraft } from "../lib/useDraft";
 import { useStore } from "../store";
 import type { ModuleSettings } from "../types";
 import { SaveBar } from "./SaveBar";
+import { WeatherPlaceField } from "./WeatherPlace";
 
 /**
  * Weather keeps its own view rather than living off a settings schema: a
  * latitude and a longitude belong next to each other and next to the place
- * name they describe, which a generic field list cannot express.
+ * name they describe, which a generic field list cannot express. The place
+ * is chosen with a search that sets all three at once (WeatherPlaceField).
  */
 export function WeatherView() {
   const { t } = useTranslation();
@@ -30,36 +32,7 @@ export function WeatherView() {
       </div>
 
       <div className="card">
-        <div className="row">
-          <label htmlFor="w-name">{t("settings.weather.name", { defaultValue: "Ort" })}</label>
-          <div className="control">
-            <input id="w-name" value={value("name")} onChange={(e) => set("name", e.target.value)} />
-          </div>
-        </div>
-
-        <div className="row">
-          <label>{t("settings.weather.coords", { defaultValue: "Koordinaten" })}</label>
-          <div className="control grid-2">
-            <label className="inline">
-              <span className="muted">lat</span>
-              <input
-                type="number"
-                step="0.0001"
-                value={value("lat")}
-                onChange={(e) => set("lat", Number(e.target.value))}
-              />
-            </label>
-            <label className="inline">
-              <span className="muted">lon</span>
-              <input
-                type="number"
-                step="0.0001"
-                value={value("lon")}
-                onChange={(e) => set("lon", Number(e.target.value))}
-              />
-            </label>
-          </div>
-        </div>
+        <WeatherPlaceField value={draft} onChange={(next) => edit(() => next)} />
 
         <div className="row">
           <label htmlFor="w-units">

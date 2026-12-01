@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Typing a town into the weather's place name only renamed the tile: the
+  weather stayed for the old coordinates, by default somewhere in Germany.
+  The Weather tab now finds the place by postal code, name or "City, ST"
+  and sets the name and the coordinates together; coordinates can still be
+  typed for a spot no search finds
+
 ## 1.7.4 · 8 November 2026
 
 ### New

@@ -154,3 +154,121 @@ def test_metric_imperial_units_in_request_params():
     p = mod_imperial._params
     assert p["temperature_unit"] == "fahrenheit"
     assert p["wind_speed_unit"] == "mph"
+
+
+# ------------------------------------------------------------ place search
+
+from backend.modules.weather import GEOCODING_URL, search_places  # noqa: E402
+
+# Several towns of one name, as the geocoder answers: by size, a park among them.
+_PLACES = {
+    "results": [
+        {"name": "Springfield", "admin1": "Missouri", "admin2": "Greene", "country": "United States",
+         "country_code": "US", "latitude": 37.21533, "longitude": -93.29824, "timezone": "America/Chicago",
+         "population": 169176, "feature_code": "PPLA2"},
+        {"name": "Springfield", "admin1": "Massachusetts", "admin2": "Hampden", "country": "United States",
+         "country_code": "US", "latitude": 42.10148, "longitude": -72.58981, "timezone": "America/New_York",
+         "population": 155929, "feature_code": "PPLA2"},
+        {"name": "Springfield Park", "admin1": "Illinois", "admin2": "Sangamon", "country": "United States",
+         "country_code": "US", "latitude": 39.8, "longitude": -89.65, "timezone": "America/Chicago",
+         "feature_code": "PRK"},
+        {"name": "Springfield", "admin1": "Illinois", "admin2": "Sangamon", "country": "United States",
+         "country_code": "US", "latitude": 39.80172, "longitude": -89.64371, "timezone": "America/Chicago",
+         "population": 114230, "feature_code": "PPLA"},
+    ]
+}
+
+
+@pytest.fixture
+def geocoder(monkeypatch):
+    """Answers every place search with `_PLACES` and records what was asked."""
+    asked: list[dict[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert str(request.url).startswith(GEOCODING_URL)
+        asked.append(dict(request.url.params))
+        return httpx.Response(200, json=_PLACES)
+
+    real_client = httpx.AsyncClient
+
+    def patched_client(*args, **kwargs):
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return real_client(*args, **kwargs)
+
+    monkeypatch.setattr("backend.modules.weather.httpx.AsyncClient", patched_client)
+    return asked
+
+
+@pytest.mark.asyncio
+async def test_city_and_state_abbreviation_pick_the_right_one(geocoder):
+    places = await search_places("Springfield, IL")
+    assert geocoder[-1]["name"] == "Springfield"
+    # The town first, the park after it, and no Springfield from another state.
+    assert [p["label"] for p in places] == ["Springfield, IL", "Springfield Park, IL"]
+    assert places[0]["lat"] == 39.8017 and places[0]["lon"] == -89.6437
+    assert places[0]["timezone"] == "America/Chicago"
+
+
+@pytest.mark.asyncio
+async def test_state_written_out_or_abbreviated(geocoder):
+    assert [p["admin1"] for p in await search_places("Springfield, Massachusetts")] == ["Massachusetts"]
+    assert [p["admin1"] for p in await search_places("springfield, ma")] == ["Massachusetts"]
+    # A county fits too, by its start from three letters on; two letters are
+    # an abbreviation or nothing, so "gr" is not the start of Greene.
+    assert [p["admin1"] for p in await search_places("Springfield, Gre")] == ["Missouri"]
+    assert len(await search_places("Springfield, gr")) == 4
+
+
+@pytest.mark.asyncio
+async def test_postal_code_is_what_gets_searched(geocoder):
+    places = await search_places("Springfield, IL, 62701")
+    assert geocoder[-1]["name"] == "62701"
+    assert places[0]["label"] == "Springfield, IL"
+    await search_places("62701-1234")
+    assert geocoder[-1]["name"] == "62701"
+
+
+@pytest.mark.asyncio
+async def test_unqualified_name_lists_towns_before_other_places(geocoder):
+    places = await search_places("Springfield")
+    # The geocoder's order among the towns, the park last.
+    assert [p["label"] for p in places] == [
+        "Springfield, MO",
+        "Springfield, MA",
+        "Springfield, IL",
+        "Springfield Park, IL",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_qualifier_nothing_fits_does_not_empty_the_list(geocoder):
+    assert len(await search_places("Springfield, TX")) == 4
+
+
+@pytest.mark.asyncio
+async def test_too_short_asks_nothing(geocoder):
+    assert await search_places("a") == []
+    assert await search_places(" , ") == []
+    assert geocoder == []
+
+
+def test_places_route(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from backend import main as main_mod
+
+    seen: dict[str, str] = {}
+
+    async def fake_search(query: str, language: str = "en", limit: int = 8):
+        seen.update(query=query, language=language)
+        return [{"label": "Springfield, IL", "lat": 39.8017, "lon": -89.6437}]
+
+    monkeypatch.setattr(main_mod, "search_places", fake_search)
+    monkeypatch.setattr(main_mod, "LOCAL_CONFIG", tmp_path / "config.local.yaml")
+    cfg = tmp_path / "c.yaml"
+    cfg.write_text("server: { host: 127.0.0.1, port: 8765 }\nmodules: {}\npages: []\n")
+    with TestClient(main_mod.create_app(cfg)) as client:
+        r = client.get("/api/weather/places", params={"q": " Springfield, IL ", "lang": "xx-evil"})
+        assert r.status_code == 200
+        assert r.json()["results"][0]["label"] == "Springfield, IL"
+    assert seen == {"query": "Springfield, IL", "language": "en"}
