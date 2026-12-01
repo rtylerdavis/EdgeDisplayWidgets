@@ -91,6 +91,20 @@ ApplicationWindow {
     /** Its width (left, right) or height (top, bottom), as on its own page. */
     readonly property real pinSize: pinned
         ? bridge.pinThickness(pinAcross ? width - 2 * gap : height - 2 * gap, gap) : 0
+    /*
+     * Locked, with the lock screen switched on (see LockScreen.qml): the
+     * pages and a pinned strip are unloaded, not just covered, so nothing of the
+     * dashboard is drawn or reachable by touch until the session unlocks.
+     */
+    readonly property bool lockShown: bridge.lockShown
+    onLockShownChanged: {
+        if (lockShown) {
+            deck.wanted = deck.item ? deck.item.currentIndex : deck.wanted;
+            // A question asked just before the lock is not answered by it.
+            ask.close(false);
+        }
+    }
+
     /**
      * From the window's edge to the pages on the strip's side: the margin,
      * the strip, and the gap after it. The pages start right there, with no
@@ -111,6 +125,7 @@ ApplicationWindow {
      */
     Loader {
         id: deck
+        active: !win.lockShown
         anchors.fill: parent
         anchors.leftMargin: win.pinEdge === "left" ? win.pinRoom : 0
         anchors.rightMargin: win.pinEdge === "right" ? win.pinRoom : 0
@@ -154,7 +169,7 @@ ApplicationWindow {
 
     Loader {
         id: pinTile
-        active: win.pinned
+        active: win.pinned && !win.lockShown
         x: win.pinEdge === "right" ? win.width - win.gap - win.pinSize : win.gap
         y: win.pinEdge === "bottom" ? win.height - win.gap - win.pinSize : win.gap
         width: win.pinAcross ? win.pinSize : win.width - 2 * win.gap
@@ -260,6 +275,16 @@ ApplicationWindow {
                     }
                 }
             }
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        z: 150
+        active: win.lockShown
+        sourceComponent: LockScreen {
+            config: bridge.lockScreen
+            theme: win.theme
         }
     }
 

@@ -495,6 +495,42 @@ dem Display selbst gibt es das Seitenmenü im Plugin-Store.
 
 ![Pomodoro, Datenträger und Sensoren auf der zweiten Seite](screenshots/kiosk-tools.png)
 
+
+## Sperrbildschirm
+
+Läuft der Edge als Gerät (siehe `~/.local/share/edge-device`), deckt ihn der
+Sperrbildschirm des Desktops nicht ab, also wird er beim Sperren
+standardmäßig dunkel. Mit dem Sperrbildschirm zeigt er stattdessen Bilder
+mit der Uhr und auf Wunsch dem Wetter. Das Dashboard ist für diese Zeit
+entladen, nichts davon wird gezeichnet oder ist per Berührung erreichbar.
+
+Eingerichtet wird er im Einstellungsfenster unter `Theme`: einschalten,
+Bilder hinzufügen (PNG, JPEG oder WebP, auf die 2560 × 720 des Edge
+zugeschnitten; mehrere wechseln sich ab), Uhr, Wetter und Ruhezeit wählen.
+Die Bilder liegen in `~/.local/share/edge-dashboard/lockscreen`.
+
+```yaml
+lock_screen:
+  enabled: true
+  clock: system            # system | 24h | 12h
+  date: true
+  seconds: false
+  weather: today           # off | now | today | hours | days
+  wallpapers: []           # Namen hochgeladener Bilder, vom Einstellungsfenster gesetzt
+  slideshow_minutes: 5
+  dim: 25                  # um wie viel Prozent die Bilder abgedunkelt werden
+  quiet_start: "23:00"     # Ruhezeit: dunkel nach quiet_off_minutes gesperrt
+  quiet_end: "08:00"
+  quiet_off_minutes: 30
+```
+
+Außerhalb der Ruhezeit bleibt der Sperrbildschirm, solange der PC gesperrt
+ist. In ihr wird der Edge `quiet_off_minutes` nach dem Sperren dunkel (oder
+nach ihrem Beginn, wenn der PC schon vorher gesperrt war) und geht an, noch
+gesperrt, wenn sie endet. Den Zeitplan hält der Sperr-Wächter der
+Geräte-Einrichtung, der auch dunkel bleibt, wenn das Dashboard nicht
+antwortet.
+
 ---
 
 [Einrichtung und Entwicklung](setup.de.md) · [Ein Widget schreiben](widgets.de.md) · [Ein Theme schreiben](themes.de.md) · [README](../README.de.md)

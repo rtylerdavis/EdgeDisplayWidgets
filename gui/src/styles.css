@@ -2552,3 +2552,46 @@ input[type="checkbox"]:disabled {
   border: 0;
   background: transparent;
 }
+
+/* The lock screen's pictures, cropped to the Edge's 32:9 as it will show them. */
+.lock-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.lock-thumb {
+  position: relative;
+  aspect-ratio: 32 / 9;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-sunken);
+}
+
+.lock-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lock-thumb .btn.ghost {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: #000b;
+  color: #fff;
+  border-color: #fff4;
+}
+
+.lock-thumb .btn.ghost:hover {
+  background: var(--danger);
+}
+
+/* Words between the inputs of one row stay on one line. */
+.control.inline > .muted,
+.control .inline > .muted {
+  white-space: nowrap;
+}

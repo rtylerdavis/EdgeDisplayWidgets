@@ -480,6 +480,41 @@ itself there is the page menu in the plugin store.
 
 ![Pomodoro, disks and sensors on the second page](screenshots/kiosk-tools.png)
 
+
+## Lock screen
+
+When the Edge runs as a device (see `~/.local/share/edge-device`), the
+desktop's lock screen does not cover it, so by default it goes dark while
+the PC is locked. With the lock screen on, it shows pictures with the clock
+and, if wanted, the weather instead. The dashboard is unloaded for that
+time, so nothing of it is drawn or reachable by touch.
+
+Set it up in the settings window under `Theme`: switch it on, add pictures
+(PNG, JPEG or WebP, cropped to the Edge's 2560 × 720; several take turns),
+and pick the clock, the weather and the quiet hours. Pictures are kept in
+`~/.local/share/edge-dashboard/lockscreen`.
+
+```yaml
+lock_screen:
+  enabled: true
+  clock: system            # system | 24h | 12h
+  date: true
+  seconds: false
+  weather: today           # off | now | today | hours | days
+  wallpapers: []           # names of uploaded pictures, set by the settings window
+  slideshow_minutes: 5
+  dim: 25                  # percent the pictures are darkened by
+  quiet_start: "23:00"     # quiet hours: dark after quiet_off_minutes locked
+  quiet_end: "08:00"
+  quiet_off_minutes: 30
+```
+
+Outside the quiet hours the lock screen stays up for as long as the PC is
+locked. Within them, the Edge goes dark `quiet_off_minutes` after the lock
+(or after they begin, for a PC locked earlier), and comes back on, still
+locked, when they end. The schedule is kept by the device setup's lock
+watcher, which also falls back to dark when the dashboard does not answer.
+
 ---
 
 [Setup and development](setup.md) · [Writing a widget](widgets.md) · [Writing a theme](themes.md) · [README](../README.md)

@@ -179,6 +179,17 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ slug, version }),
     }),
+  /** One image for the lock screen, sent as the body itself. */
+  addLockWallpaper: (file: File) =>
+    request<{ ok: boolean; name: string; settings: Settings }>("/api/lockscreen/wallpapers", {
+      method: "POST",
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+      body: file,
+    }),
+  removeLockWallpaper: (name: string) =>
+    request<{ ok: boolean; settings: Settings }>(`/api/lockscreen/wallpapers/${encodeURIComponent(name)}`, {
+      method: "DELETE",
+    }),
   installUpload: (file: File) =>
     request<{ ok: boolean; plugin: InstalledPlugin; modules: string[] }>("/api/plugins/upload", {
       method: "POST",

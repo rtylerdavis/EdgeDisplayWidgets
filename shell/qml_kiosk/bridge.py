@@ -22,6 +22,7 @@ import navigation
 import theme as theme_module
 import yaml
 from PySide6.QtCore import (
+    SLOT,
     Property,
     QObject,
     QProcess,
@@ -31,6 +32,7 @@ from PySide6.QtCore import (
     Signal,
     Slot,
 )
+from PySide6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtNetwork import QAbstractSocket
 from PySide6.QtWebSockets import QWebSocket
@@ -54,10 +56,61 @@ LOCALES_DIR = ROOT / "frontend" / "locales"
 SIGNAL_DATA_ARRIVED = "2dataArrived(QString,QVariant)"
 
 
+#: The lock screen's wallpapers: names the backend hands out (backend/lockscreen.py).
+WALLPAPER_NAME = re.compile(r"^[0-9a-f]{16}\.(png|jpg|webp)$")
+LOCK_WEATHER = ("off", "now", "today", "hours", "days")
+
+
+def lock_folder() -> pathlib.Path:
+    base = os.environ.get("XDG_DATA_HOME") or str(pathlib.Path.home() / ".local" / "share")
+    return pathlib.Path(base) / "edge-dashboard" / "lockscreen"
+
+
+def lock_view(cfg: dict) -> dict:
+    """The config's `lock_screen`, checked, with the wallpapers as file URLs.
+
+    Kept apart from the bridge for the same reason as grid.py: plain data,
+    testable without a Qt application. Anything missing or malformed falls back to the
+    default, which is off: the lock screen never shows by accident.
+    """
+    raw = cfg.get("lock_screen") if isinstance(cfg.get("lock_screen"), dict) else {}
+
+    def number(key, default, low, high):
+        try:
+            return max(low, min(high, int(raw.get(key, default))))
+        except (TypeError, ValueError):
+            return default
+
+    folder = lock_folder()
+    names = [n for n in raw.get("wallpapers") or [] if isinstance(n, str) and WALLPAPER_NAME.match(n)]
+    return {
+        "enabled": raw.get("enabled") is True,
+        "clock": raw.get("clock") if raw.get("clock") in ("system", "24h", "12h") else "system",
+        "date": raw.get("date", True) is not False,
+        "seconds": raw.get("seconds") is True,
+        "weather": raw.get("weather") if raw.get("weather") in LOCK_WEATHER else "today",
+        "wallpapers": [QUrl.fromLocalFile(str(folder / n)).toString() for n in names if (folder / n).is_file()],
+        "slideshow_minutes": number("slideshow_minutes", 5, 1, 1440),
+        "dim": number("dim", 25, 0, 80),
+    }
+
+
+class _ScreenLocker(QObject):
+    """Follows the session's screen locker (org.freedesktop.ScreenSaver) on D-Bus."""
+
+    changed = Signal(bool)
+
+    @Slot(bool)
+    def activeChanged(self, active: bool) -> None:
+        self.changed.emit(bool(active))
+
+
 class Bridge(QObject):
     pagesChanged = Signal()
     themeChanged = Signal()
     onlineChanged = Signal()
+    #: The session locked or unlocked, or the lock screen's settings changed.
+    lockChanged = Signal()
     #: module name, payload. Kept for widgets that listen to it directly.
     dataArrived = Signal(str, "QVariant")
     #: Only the module name. A payload in a signal is converted to a JS
@@ -103,7 +156,10 @@ class Bridge(QObject):
         self._night = False
         self._shift_step = 0
         self._shift_due = 0.0
+        self._lock: dict = {}
+        self._locked = False
         self._load_config()
+        self._watch_locker()
         self._url = url or f"ws://127.0.0.1:{self._port}/ws"
 
         # A coarse clock: the night window is minute-exact at best, and the
@@ -127,6 +183,43 @@ class Bridge(QObject):
         self._retry.timeout.connect(self._connect)
         self._connected_once = False
         self._connect()
+
+    def _watch_locker(self) -> None:
+        """Know whether the session is locked: asked once now, then followed.
+
+        Asked before the window loads, so a kiosk started while the session
+        is locked (the lock watcher switching the Edge back on in the morning)
+        comes up on the lock screen, without showing the dashboard first.
+        """
+        self._locker = _ScreenLocker(self)
+        self._locker.changed.connect(self._set_locked)
+        bus = QDBusConnection.sessionBus()
+        if not bus.isConnected():
+            return
+        names = ("org.freedesktop.ScreenSaver", "/ScreenSaver", "org.freedesktop.ScreenSaver")
+        bus.connect(*names, "ActiveChanged", self._locker, SLOT("activeChanged(bool)"))
+        reply = QDBusInterface(*names, bus).call("GetActive")
+        if reply.type() == QDBusMessage.MessageType.ReplyMessage and reply.arguments():
+            self._locked = bool(reply.arguments()[0])
+
+    @Slot(bool)
+    def _set_locked(self, locked: bool) -> None:
+        if locked != self._locked:
+            self._locked = locked
+            self.lockChanged.emit()
+
+    @Property(bool, notify=lockChanged)
+    def locked(self):
+        return self._locked
+
+    @Property(bool, notify=lockChanged)
+    def lockShown(self):
+        """Locked, with the lock screen switched on: the dashboard gives way to it."""
+        return self._locked and self._lock.get("enabled") is True
+
+    @Property("QVariant", notify=lockChanged)
+    def lockScreen(self):
+        return self._lock
 
     def set_output(self, name: str) -> None:
         """Which display the window ended up on; the video uses the same one."""
@@ -215,6 +308,7 @@ class Bridge(QObject):
             })
         # A pinned strip stays put while the pages swipe; they share the rest.
         self._pages, self._pin = grid.split_pin(pages)
+        self._lock = lock_view(cfg)
 
     def _look(self) -> tuple:
         return (self._theme, self._metrics, self._effects, self._wallpapers)
@@ -236,12 +330,14 @@ class Bridge(QObject):
         which drops running countdowns and unsaved note edits, and most saves
         (a module option, a quick action) do not touch the layout at all.
         """
-        look, layout, shown = self._look(), self._layout(), self._display
+        look, layout, shown, lock = self._look(), self._layout(), self._display, self._lock
         self._load_config()
         if self._look() != look:
             self.themeChanged.emit()
         if self._layout() != layout:
             self.pagesChanged.emit()
+        if self._lock != lock:
+            self.lockChanged.emit()
         if self._display != shown:
             self.displayChanged.emit()
             # A new range or a switched-off shift applies now, not at the

@@ -70,6 +70,24 @@ export interface Settings {
   display: DisplaySettings;
   modules: Record<string, ModuleSettings>;
   pages: Page[];
+  /** Absent from a backend that predates the lock screen. */
+  lock_screen?: LockScreenSettings;
+}
+
+/** What the Edge shows while the session is locked (backend LockScreenConfig). */
+export interface LockScreenSettings {
+  enabled: boolean;
+  clock: "system" | "24h" | "12h";
+  date: boolean;
+  seconds: boolean;
+  weather: "off" | "now" | "today" | "hours" | "days";
+  /** Uploaded images, by the names the backend gave them, in order. */
+  wallpapers: string[];
+  slideshow_minutes: number;
+  dim: number;
+  quiet_start: string;
+  quiet_end: string;
+  quiet_off_minutes: number;
 }
 
 /** Burn-in protection, see DisplayConfig in backend/config.py. */
