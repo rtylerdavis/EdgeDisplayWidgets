@@ -232,8 +232,8 @@ Item {
             readonly property var current: root.weather && root.weather.current ? root.weather.current : ({})
             readonly property var daily: root.weather && root.weather.daily ? root.weather.daily : ({})
             readonly property var hourly: root.weather && root.weather.hourly ? root.weather.hourly : ({})
-            readonly property string unit: root.weather && root.weather.units ? root.weather.units.temperature || "°" : "°"
-            function t(v) { return v === undefined || v === null || isNaN(v) ? "·" : Math.round(v) + "°" }
+            // The weather comes in Celsius; the display's unit is set under System.
+            function t(v) { return v === undefined || v === null || isNaN(v) ? "·" : Math.round(Temperatures.convert(v)) + "°" }
             /** Whether an hour is in daylight, by that day's own sunrise and sunset. */
             function daylight(iso) {
                 var d = daily, dates = d.time || []
