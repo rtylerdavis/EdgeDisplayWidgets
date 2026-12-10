@@ -6,8 +6,8 @@
 
 - **On GNOME the kiosk opened on the main screen** instead of the Edge, while
   its log said it was placed on the Edge. The window is now shown only once it
-  is on its screen, and mapped before it asks for full screen, which cage 0.2
-  needs
+  is on its screen. With only one screen it is mapped before it asks for full
+  screen, which cage 0.2 needs
 
 ## 1.9.0 · 8 December 2026
 
