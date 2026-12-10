@@ -7,6 +7,9 @@
 - **A laptop started without the Edge** had the kiosk full screen on its own
   screen, hiding the desktop. The one-screen rule now skips a laptop's built-in
   panel, and the kiosk waits in a window until the Edge appears
+- **On GNOME the kiosk opened on the main screen** instead of the Edge, while
+  its log said it was placed on the Edge. The window is now shown only once it
+  is on its screen
 
 ## 1.9.0 · 8 December 2026
 
