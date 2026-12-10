@@ -20,6 +20,11 @@
 - **On GNOME, logging out could stall the next session** for a minute or
   two, with apps waiting on the desktop portal. Closing the page shortcuts'
   portal session at logout started the portal again; it no longer does
+- **With Hyprland's Lua config the window rule was never read.** Hyprland
+  0.55 and later with `hyprland.lua` (Omarchy, for one) load neither
+  `hyprland.conf` nor its `windowrule` lines. The script now writes the rule
+  as a Lua module there, for `hyprland.lua` to load with
+  `require("edge-dashboard")`
 
 ## 1.9.0 · 8 December 2026
 

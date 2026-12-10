@@ -110,7 +110,10 @@ systemctl --user restart edge-kiosk    # gilt für danach geöffnete Fenster
 Unter Plasma 6 und 5 schreibt es eine KWin-Regel, unter Hyprland einen
 Schnipsel in der Syntax der installierten Version (`windowrule` ab 0.53, davor
 `windowrulev2`), der aus `hyprland.conf` eingebunden werden muss (das Skript
-sagt, wie), unter Sway eine `for_window`-Zeile. Sway kennt kein
+sagt, wie), unter Sway eine `for_window`-Zeile. Mit der Lua-Konfiguration von
+Hyprland (`hyprland.lua`, wie unter Omarchy) schreibt es die Regel stattdessen
+als `~/.config/hypr/edge-dashboard.lua`, die `hyprland.lua` mit
+`require("edge-dashboard")` lädt. Sway kennt kein
 skip-taskbar, dort wird das Fenster nur markiert, damit eine Leiste es
 herausfiltern kann. GNOME auf Wayland bietet dafür nichts.
 

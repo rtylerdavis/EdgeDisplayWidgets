@@ -11,7 +11,9 @@
 #
 # Handled here:
 #   KDE Plasma (KWin)   a window rule in kwinrulesrc
-#   Hyprland            a windowrule snippet, sourced from hyprland.conf
+#   Hyprland            a windowrule snippet, sourced from hyprland.conf, or
+#                       with a Lua config (hyprland.lua, 0.55 on) a Lua module
+#                       for it to require
 #   Sway / i3           a for_window line in a config.d snippet
 #   any X11 session     nothing to do, the window already asks for itself
 #   everything else     a warning, the window will show up in the task list
@@ -115,6 +117,14 @@ apply_hyprland() {
     local snippet="${dir}/edge-dashboard.conf"
     [ -d "$dir" ] || mkdir -p "$dir"
 
+    # Hyprland 0.55 brought a Lua config. With hyprland.lua it neither reads
+    # hyprland.conf nor takes the windowrule lines, so the rule is a Lua
+    # module there, which hyprland.lua loads with require.
+    if [ -f "${dir}/hyprland.lua" ]; then
+        apply_hyprland_lua "$dir"
+        return
+    fi
+
     # Hyprland 0.53 replaced `windowrulev2 = effect, class:...` with
     # `windowrule = effect on, match:class ...` and refuses the old form.
     # Older releases do not know the new one, so the version decides.
@@ -149,6 +159,33 @@ apply_hyprland() {
     else
         warn "add this line to ${dir}/hyprland.conf, it is not sourced yet:"
         warn "    source = ${snippet}"
+    fi
+}
+
+apply_hyprland_lua() {
+    local dir="$1"
+    local module="${dir}/edge-dashboard.lua"
+    {
+        echo "-- Written by scripts/window-rule.sh. Loaded from hyprland.lua with:"
+        echo "--     require(\"edge-dashboard\")"
+        echo "hl.window_rule({"
+        echo "    name = \"${RULE_ID}\","
+        echo "    match = { class = \"^(${APP_ID})\$\" },"
+        # Without no_focus the window behaves normally and only stays from
+        # taking the focus when it appears.
+        [ "$NO_FOCUS" = "1" ] && echo "    no_focus = true,"
+        echo "    no_initial_focus = true,"
+        echo "})"
+    } > "$module"
+    log "Hyprland Lua rule written: ${module}"
+
+    if grep -qsE "require[ (]*[\"']edge-dashboard[\"']" "${dir}/hyprland.lua"; then
+        if command -v hyprctl >/dev/null && hyprctl reload >/dev/null 2>&1; then
+            log "Hyprland reloaded"
+        fi
+    else
+        warn "add this line to ${dir}/hyprland.lua, it is not loaded yet:"
+        warn "    require(\"edge-dashboard\")"
     fi
 }
 
