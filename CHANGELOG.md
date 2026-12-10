@@ -10,6 +10,9 @@
 - **On GNOME the kiosk opened on the main screen** instead of the Edge, while
   its log said it was placed on the Edge. The window is now shown only once it
   is on its screen
+- **With Qt 6.10 the heartbeat strip stayed empty.** Qt 6.10 refuses a QML
+  function named `goto`, so the quick actions deck did not load, and with it
+  the whole strip. The function is now called `goToPage`
 
 ## 1.9.0 · 8 December 2026
 
