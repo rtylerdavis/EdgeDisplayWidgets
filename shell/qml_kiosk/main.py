@@ -129,6 +129,13 @@ def main(argv: list[str] | None = None) -> int:
         def place(screen) -> None:
             window.setScreen(screen)
             window.setGeometry(screen.geometry())
+            # Mapped first, then full screen: a window asking for full screen
+            # before its first commit aborts cage 0.2 (wlroots 0.19), as in
+            # Ubuntu 26.04 ("wlr_xdg_surface_schedule_configure: Assertion
+            # `surface->initialized' failed"). The screen is already set, so
+            # it still maps where it belongs.
+            if not window.isVisible():
+                window.show()
             window.showFullScreen()
             bridge.set_output(screen.name())
             size = screen.geometry()
