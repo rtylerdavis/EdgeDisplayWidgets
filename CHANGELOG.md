@@ -17,6 +17,9 @@
   could not load.** Debian and Ubuntu ship the QML modules apart from PySide6.
   The installer now loads every QML module the kiosk imports, stops if one is
   missing and names the packages
+- **On GNOME, logging out could stall the next session** for a minute or
+  two, with apps waiting on the desktop portal. Closing the page shortcuts'
+  portal session at logout started the portal again; it no longer does
 
 ## 1.9.0 · 8 December 2026
 
