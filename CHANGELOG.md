@@ -9,7 +9,8 @@
   panel, and the kiosk waits in a window until the Edge appears
 - **On GNOME the kiosk opened on the main screen** instead of the Edge, while
   its log said it was placed on the Edge. The window is now shown only once it
-  is on its screen
+  is on its screen, and mapped before it asks for full screen, which cage 0.2
+  needs
 - **With Qt 6.10 the heartbeat strip stayed empty.** Qt 6.10 refuses a QML
   function named `goto`, so the quick actions deck did not load, and with it
   the whole strip. The function is now called `goToPage`
