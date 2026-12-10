@@ -52,3 +52,15 @@ def pick_screen(screens: Iterable[ScreenLike], name: str, width: int, height: in
         if any(model in label for model in KNOWN_MODELS):
             return screen
     return None
+
+
+def moved_off(current: ScreenLike | None, target: str, screens: Iterable[ScreenLike]):
+    """The screen to put the kiosk back on when the desktop moved it away from
+    its output by itself, or None.
+
+    None too when the kiosk has no output yet, or when its output is gone,
+    which unplugging handles.
+    """
+    if not target or current is None or current.name() == target:
+        return None
+    return next((s for s in screens if s.name() == target), None)

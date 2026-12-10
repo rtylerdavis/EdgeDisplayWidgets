@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "shell" / "qml_kiosk"))
 
-from screens import pick_screen  # noqa: E402
+from screens import moved_off, pick_screen  # noqa: E402
 
 
 @dataclass
@@ -80,3 +80,15 @@ def test_name_given_is_used_verbatim():
 
 def test_nothing_matches():
     assert pick_screen([MAIN], "", 2560, 720) is None
+
+
+def test_moved_off_its_output():
+    edge = FakeScreen("DP-2", 2560, 720)
+    laptop = FakeScreen("eDP-1", 1920, 1200)
+    # GNOME across a suspend: the window on the laptop's screen, the Edge still there.
+    assert moved_off(laptop, "DP-2", [laptop, edge]) is edge
+    assert moved_off(edge, "DP-2", [laptop, edge]) is None
+    # No output yet (waiting in a window), or the Edge unplugged: nothing to put back.
+    assert moved_off(laptop, "", [laptop, edge]) is None
+    assert moved_off(laptop, "DP-2", [laptop]) is None
+    assert moved_off(None, "DP-2", [laptop, edge]) is None
