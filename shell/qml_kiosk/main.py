@@ -14,8 +14,9 @@ import argparse
 import os
 import pathlib
 import sys
+import time
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QTimer, QUrl
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
@@ -27,7 +28,7 @@ sys.path.insert(0, str(HERE))
 import configfile  # noqa: E402
 from bridge import Bridge  # noqa: E402
 from display import settings as display_settings  # noqa: E402
-from screens import only_screen, pick_screen  # noqa: E402
+from screens import moved_off, only_screen, pick_screen  # noqa: E402
 from webflags import choose_gpu, hardware_video, has_nvidia  # noqa: E402
 
 DEFAULT_WIDTH = 2560
@@ -177,6 +178,30 @@ def main(argv: list[str] | None = None) -> int:
 
         app.screenAdded.connect(on_screen_added)
         app.screenRemoved.connect(on_screen_removed)
+
+        moves: list[float] = []
+
+        def put_back() -> None:
+            """A desktop that moves the window off its output by itself (GNOME
+            across a suspend) leaves Qt's list of screens as it was, so
+            neither handler above runs."""
+            target = moved_off(window.screen(), bridge.output(), app.screens())
+            if target is None or not window.isVisible():
+                return
+            now = time.monotonic()
+            moves[:] = [t for t in moves if now - t < 60] + [now]
+            if len(moves) > 3:
+                if len(moves) == 4:
+                    log("the desktop keeps moving the window; leaving it where it is")
+                return
+            log(f"the desktop moved the window to {window.screen().name()}; "
+                f"placing it on {target.name()} again")
+            # Hidden first: Mutter does not move a window that is shown (place()).
+            window.hide()
+            place(target)
+
+        # Later, once the move is done; a move back on its own needs nothing.
+        window.screenChanged.connect(lambda _screen: QTimer.singleShot(0, put_back))
 
     log(f"running: {bridge.summary()}")
     return app.exec()
