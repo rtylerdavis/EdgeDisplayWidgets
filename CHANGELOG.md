@@ -9,6 +9,10 @@
   `hyprland.conf` nor its `windowrule` lines. The script now writes the rule
   as a Lua module there, for `hyprland.lua` to load with
   `require("edge-dashboard")`
+- **On Hyprland, taps on the Edge landed on the main screen.** The Edge's
+  touchscreen names no output, so Hyprland maps it to the focused monitor.
+  The Lua module now binds it to the monitor whose description names the
+  Edge, also when the Edge is plugged in later
 
 ## 1.9.0 · 8 December 2026
 

@@ -114,7 +114,9 @@ It writes a KWin rule on Plasma 6 and 5, a window rule snippet on Hyprland
 says so), and a `for_window` line for Sway. With Hyprland's Lua config
 (`hyprland.lua`, as on Omarchy) it writes the rule as
 `~/.config/hypr/edge-dashboard.lua` instead, for `hyprland.lua` to load with
-`require("edge-dashboard")`. Sway has no skip-taskbar flag as such, so there
+`require("edge-dashboard")`. That module also binds the Edge's touchscreen to
+the Edge, found by its model name; without it Hyprland maps the touchscreen to
+the focused monitor, and taps on the Edge land on the main screen. Sway has no skip-taskbar flag as such, so there
 the window is marked and a bar can filter it. GNOME under Wayland offers no way at all; the
 window will appear in the overview.
 
