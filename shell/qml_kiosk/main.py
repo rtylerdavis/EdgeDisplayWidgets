@@ -35,6 +35,11 @@ DEFAULT_WIDTH = 2560
 DEFAULT_HEIGHT = 720
 
 
+#: On Hyprland, how long after its first frame the window is moved to its
+#: screen; moved at once, it stays tiled (see place()).
+HYPRLAND_MOVE_MS = 100
+
+
 def log(message: str) -> None:
     print(f"kiosk: {message}", file=sys.stderr, flush=True)
 
@@ -127,18 +132,45 @@ def main(argv: list[str] | None = None) -> int:
         window.setHeight(args.height // 2)
         window.show()
     else:
+        # Hyprland sets this for the programs it starts.
+        hyprland = bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"))
+        # Set while place() waits to move the window on Hyprland, where it is
+        # on another screen on purpose meanwhile.
+        moving: list[bool] = []
+
         def place(screen) -> None:
+            several = len(app.screens()) > 1
+            if several and hyprland and not window.isVisible():
+                # Hyprland with the window rule (no_initial_focus) leaves a
+                # window that asks for full screen before it is mapped tiled,
+                # and moves the pointer and the focus to it. Mapped first, as
+                # an ordinary window where Hyprland puts it, then moved once
+                # its first frame is up, it goes full screen on the Edge and
+                # leaves the focus where it was (Omarchy, Hyprland 0.57).
+                def move() -> None:
+                    moving.clear()
+                    if screen in app.screens():     # not unplugged meanwhile
+                        place(screen)
+
+                def first_frame() -> None:
+                    window.frameSwapped.disconnect(first_frame)
+                    QTimer.singleShot(HYPRLAND_MOVE_MS, move)
+
+                moving[:] = [True]
+                window.frameSwapped.connect(first_frame)
+                window.show()
+                return
             window.setScreen(screen)
             window.setGeometry(screen.geometry())
-            # With several screens, full screen is asked for before the window
-            # is mapped: Mutter places a mapped window on the main screen and
-            # does not move it to the one asked for afterwards. With one
-            # screen there is nowhere else to go, and the window is mapped
-            # first, because a window asking for full screen before its first
-            # commit aborts cage 0.2 (wlroots 0.19, Ubuntu 26.04:
+            # Elsewhere with several screens, full screen is asked for before
+            # the window is mapped: Mutter places a mapped window on the main
+            # screen and does not move it to the one asked for afterwards.
+            # With one screen there is nowhere else to go, and the window is
+            # mapped first, because a window asking for full screen before
+            # its first commit aborts cage 0.2 (wlroots 0.19, Ubuntu 26.04:
             # "wlr_xdg_surface_schedule_configure: Assertion
             # `surface->initialized' failed"). cage always has one output.
-            if len(app.screens()) == 1 and not window.isVisible():
+            if not several and not window.isVisible():
                 window.show()
             window.showFullScreen()
             bridge.set_output(screen.name())
@@ -186,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
             across a suspend) leaves Qt's list of screens as it was, so
             neither handler above runs."""
             target = moved_off(window.screen(), bridge.output(), app.screens())
-            if target is None or not window.isVisible():
+            if target is None or not window.isVisible() or moving:
                 return
             now = time.monotonic()
             moves[:] = [t for t in moves if now - t < 60] + [now]

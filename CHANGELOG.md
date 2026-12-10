@@ -10,8 +10,10 @@
 - **On GNOME the kiosk opened on the main screen** instead of the Edge, while
   its log said it was placed on the Edge. The window is now shown only once it
   is on its screen. With only one screen it is mapped before it asks for full
-  screen, which cage 0.2 needs. When the desktop moves it off the Edge by
-  itself, as GNOME did across a suspend, it goes back
+  screen, which cage 0.2 needs, and on Hyprland it is moved onto the Edge
+  once mapped, which keeps it full screen with the window rule. When the
+  desktop moves it off the Edge by itself, as GNOME did across a suspend, it
+  goes back
 - **With Qt 6.10 the heartbeat strip stayed empty.** Qt 6.10 refuses a QML
   function named `goto`, so the quick actions deck did not load, and with it
   the whole strip. The function is now called `goToPage`
