@@ -13,6 +13,10 @@
 - **With Qt 6.10 the heartbeat strip stayed empty.** Qt 6.10 refuses a QML
   function named `goto`, so the quick actions deck did not load, and with it
   the whole strip. The function is now called `goToPage`
+- **On Ubuntu the installer said the system PySide6 fits, and the kiosk then
+  could not load.** Debian and Ubuntu ship the QML modules apart from PySide6.
+  The installer now loads every QML module the kiosk imports, stops if one is
+  missing and names the packages
 
 ## 1.9.0 · 8 December 2026
 
