@@ -113,7 +113,10 @@ Schnipsel in der Syntax der installierten Version (`windowrule` ab 0.53, davor
 sagt, wie), unter Sway eine `for_window`-Zeile. Mit der Lua-Konfiguration von
 Hyprland (`hyprland.lua`, wie unter Omarchy) schreibt es die Regel stattdessen
 als `~/.config/hypr/edge-dashboard.lua`, die `hyprland.lua` mit
-`require("edge-dashboard")` lädt. Sway kennt kein
+`require("edge-dashboard")` lädt. Dieses Modul bindet auch den Touchscreen des
+Edge an den Edge, gefunden über seinen Modellnamen; ohne das ordnet Hyprland
+den Touchscreen dem Monitor mit dem Fokus zu, und Tipps auf den Edge landen
+auf dem Hauptbildschirm. Sway kennt kein
 skip-taskbar, dort wird das Fenster nur markiert, damit eine Leiste es
 herausfiltern kann. GNOME auf Wayland bietet dafür nichts.
 
