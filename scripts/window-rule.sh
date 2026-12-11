@@ -185,6 +185,9 @@ apply_hyprland_lua() {
         cat <<'LUA'
 
 local function edge_dashboard_touch(monitor)
+    if not monitor or not monitor.name then
+        return
+    end
     if (monitor.description or ""):find("XENEON EDGE", 1, true) then
         for _, name in ipairs({ "wch.cn-touchscreen-1", "wch.cn-touchscreen" }) do
             hl.device({ name = name, output = monitor.name })
