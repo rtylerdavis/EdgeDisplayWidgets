@@ -178,21 +178,28 @@ apply_hyprland_lua() {
         echo "})"
         # The Edge's touchscreen names no output, so Hyprland maps it to the
         # focused monitor and a tap on the Edge lands on the main screen. It
-        # is bound to the monitor whose description names the Edge, now and
-        # when a monitor is added, since the connector can change. The
-        # description ends in the serial number; only the model is matched.
-        # The touch node comes up second, hence the "-1"; both are bound.
+        # is bound to the monitor whose description names the Edge; the
+        # description ends in the serial number, so only the model is
+        # matched. Hyprland keeps the binding across replugs, and binding in
+        # monitor.added pulls the pointer and the focus to the Edge while the
+        # kiosk runs (Omarchy, Hyprland 0.57), so it is bound again only when
+        # the Edge turns up on another connector. The touch node is the
+        # second of the Edge's two input nodes, hence the "-1".
         cat <<'LUA'
 
+local edge_dashboard_bound
 local function edge_dashboard_touch(monitor)
     if not monitor or not monitor.name then
         return
     end
-    if (monitor.description or ""):find("XENEON EDGE", 1, true) then
-        for _, name in ipairs({ "wch.cn-touchscreen-1", "wch.cn-touchscreen" }) do
-            hl.device({ name = name, output = monitor.name })
-        end
+    if not (monitor.description or ""):find("XENEON EDGE", 1, true) then
+        return
     end
+    if edge_dashboard_bound == monitor.name then
+        return
+    end
+    edge_dashboard_bound = monitor.name
+    hl.device({ name = "wch.cn-touchscreen-1", output = monitor.name })
 end
 if hl.get_monitors then
     for _, monitor in ipairs(hl.get_monitors()) do
