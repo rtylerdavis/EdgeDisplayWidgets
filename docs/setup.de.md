@@ -116,7 +116,9 @@ als `~/.config/hypr/edge-dashboard.lua`, die `hyprland.lua` mit
 `require("edge-dashboard")` lädt. Dieses Modul bindet auch den Touchscreen des
 Edge an den Edge, gefunden über seinen Modellnamen; ohne das ordnet Hyprland
 den Touchscreen dem Monitor mit dem Fokus zu, und Tipps auf den Edge landen
-auf dem Hauptbildschirm. Sway kennt kein
+auf dem Hauptbildschirm. Außerdem stellt es den Edge auf Skalierung 1, weil
+das Dashboard für seine 2560x720 ausgelegt ist und die automatische
+Skalierung von Hyprland es verkleinert. Sway kennt kein
 skip-taskbar, dort wird das Fenster nur markiert, damit eine Leiste es
 herausfiltern kann. GNOME auf Wayland bietet dafür nichts.
 

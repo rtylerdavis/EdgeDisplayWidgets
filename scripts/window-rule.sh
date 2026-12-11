@@ -184,11 +184,13 @@ apply_hyprland_lua() {
         # monitor.added pulls the pointer and the focus to the Edge while the
         # kiosk runs (Omarchy, Hyprland 0.57), so it is bound again only when
         # the Edge turns up on another connector. The touch node is the
-        # second of the Edge's two input nodes, hence the "-1".
+        # second of the Edge's two input nodes, hence the "-1". The Edge is
+        # also set to scale 1: the dashboard is laid out for its 2560x720,
+        # and Hyprland's "auto" scale picked 1.6 for it (CachyOS).
         cat <<'LUA'
 
 local edge_dashboard_bound
-local function edge_dashboard_touch(monitor)
+local function edge_dashboard_edge(monitor)
     if not monitor or not monitor.name then
         return
     end
@@ -199,19 +201,20 @@ local function edge_dashboard_touch(monitor)
         return
     end
     edge_dashboard_bound = monitor.name
+    hl.monitor({ output = monitor.name, mode = "preferred", position = "auto", scale = 1 })
     hl.device({ name = "wch.cn-touchscreen-1", output = monitor.name })
 end
 if hl.get_monitors then
     for _, monitor in ipairs(hl.get_monitors()) do
-        edge_dashboard_touch(monitor)
+        edge_dashboard_edge(monitor)
     end
 end
 if hl.on then
-    hl.on("monitor.added", edge_dashboard_touch)
+    hl.on("monitor.added", edge_dashboard_edge)
 end
 LUA
     } > "$module"
-    log "Hyprland Lua rule written: ${module} (with the Edge's touchscreen bound to it)"
+    log "Hyprland Lua rule written: ${module} (the Edge at scale 1, its touchscreen bound to it)"
 
     if grep -qsE "require[ (]*[\"']edge-dashboard[\"']" "${dir}/hyprland.lua"; then
         if command -v hyprctl >/dev/null && hyprctl reload >/dev/null 2>&1; then

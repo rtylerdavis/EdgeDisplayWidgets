@@ -33,6 +33,9 @@
   touchscreen names no output, so Hyprland maps it to the focused monitor.
   The Lua module now binds it to the monitor whose description names the
   Edge, also when the Edge is plugged in later
+- **On Hyprland the Edge could come up scaled** (1.6 on CachyOS, from its
+  automatic scale), with the dashboard laid out smaller. The Lua module sets
+  the Edge to scale 1
 
 ## 1.9.0 · 8 December 2026
 
