@@ -16,7 +16,7 @@ import pathlib
 import sys
 import time
 
-from PySide6.QtCore import QTimer, QUrl
+from PySide6.QtCore import Qt, QTimer, QUrl
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
@@ -123,7 +123,6 @@ def main(argv: list[str] | None = None) -> int:
 
     window = engine.rootObjects()[0]
     if not args.show_cursor and not args.windowed:
-        from PySide6.QtCore import Qt
         from PySide6.QtGui import QCursor
         app.setOverrideCursor(QCursor(Qt.CursorShape.BlankCursor))
 
