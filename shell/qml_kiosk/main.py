@@ -152,12 +152,19 @@ def main(argv: list[str] | None = None) -> int:
                     if screen in app.screens():     # not unplugged meanwhile
                         place(screen)
 
+                seen: list[bool] = []
+
                 def first_frame() -> None:
+                    # Queued from the render thread, so it runs here, and can
+                    # arrive more than once before the disconnect takes.
+                    if seen:
+                        return
+                    seen.append(True)
                     window.frameSwapped.disconnect(first_frame)
                     QTimer.singleShot(HYPRLAND_MOVE_MS, move)
 
                 moving[:] = [True]
-                window.frameSwapped.connect(first_frame)
+                window.frameSwapped.connect(first_frame, Qt.ConnectionType.QueuedConnection)
                 window.show()
                 return
             window.setScreen(screen)
