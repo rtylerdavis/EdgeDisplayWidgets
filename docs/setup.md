@@ -116,7 +116,9 @@ says so), and a `for_window` line for Sway. With Hyprland's Lua config
 `~/.config/hypr/edge-dashboard.lua` instead, for `hyprland.lua` to load with
 `require("edge-dashboard")`. That module also binds the Edge's touchscreen to
 the Edge, found by its model name; without it Hyprland maps the touchscreen to
-the focused monitor, and taps on the Edge land on the main screen. Sway has no skip-taskbar flag as such, so there
+the focused monitor, and taps on the Edge land on the main screen. It also
+sets the Edge to scale 1, since the dashboard is laid out for its 2560x720
+and Hyprland's automatic scale shrinks it. Sway has no skip-taskbar flag as such, so there
 the window is marked and a bar can filter it. GNOME under Wayland offers no way at all; the
 window will appear in the overview.
 
