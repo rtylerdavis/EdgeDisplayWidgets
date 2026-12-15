@@ -314,7 +314,7 @@ import json, sys
 for output in json.load(sys.stdin).get("outputs", []):
     if output.get("name") == sys.argv[1] and output.get("enabled"):
         scale = float(output.get("scale", 1))
-        print("100" if abs(scale - 1) < 0.001 else scale)
+        print("100" if abs(scale - 1) < 0.001 else f"{round(scale * 100, 1):g}")
         break
 PY
 
@@ -341,7 +341,7 @@ scale_kwin() {
 
 # Sets the Edge's logical monitor to scale 1 through Mutter's DisplayConfig,
 # the way GNOME Settings does, and prints what happened as one word: "set
-# <old scale>", "100", "absent", "mirrored" or "refused". In the logical
+# <old percentage>", "100", "absent", "mirrored" or "refused". In the logical
 # layout mode the Edge grows by the change, so monitors right of it or below
 # it move along by as much; Mutter checks the result before taking it.
 IFS= read -r -d '' MUTTER_SCALE <<'PY' || true
@@ -414,7 +414,7 @@ try:
 except GLib.Error:
     print("refused")
     sys.exit(0)
-print(f"set {scale:g}")
+print(f"set {round(scale * 100, 1):g}")
 PY
 
 scale_gnome() {
