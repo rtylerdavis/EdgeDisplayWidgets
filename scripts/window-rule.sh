@@ -207,6 +207,27 @@ kwin_device_prop() {
         cut -d' ' -f2-; } || true
 }
 
+# After a login KWin binds the touchscreen from what kcminputrc keeps for it,
+# the output's UUID, while outputName reads empty. This prints the connector
+# that kept binding names, found among the UUIDs kscreen-doctor lists, or
+# nothing: no binding kept, no kscreen-doctor, or a screen not connected.
+kwin_saved_output() {
+    local kread name uuid
+    kread=$(command -v kreadconfig6 || command -v kreadconfig5 || true)
+    if [ -z "$kread" ] || ! command -v kscreen-doctor >/dev/null; then
+        return 0
+    fi
+    name=$(kwin_device_prop "$1" name)
+    name="${name#\"}"
+    name="${name%\"}"
+    [ -n "$name" ] || return 0
+    uuid=$("$kread" --file kcminputrc --group Libinput --group "$((16#$TOUCH_VENDOR))" \
+        --group "$((16#$TOUCH_PRODUCT))" --group "$name" --key OutputUuid 2>/dev/null || true)
+    [ -n "$uuid" ] || return 0
+    { kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' |
+        awk -v uuid="$uuid" '$1 == "Output:" && $4 == uuid { print $3; exit }'; } || true
+}
+
 # KWin: the touchscreen's target display, the setting System Settings shows
 # under Touchscreen. It is set over KWin's D-Bus interface, as that page does
 # it, so it applies at once and KWin keeps it in kcminputrc.
@@ -216,7 +237,7 @@ map_touch_kwin() {
         log "touchscreen: the Edge is not connected, so it was not bound; run this script again with it connected"
         return 0
     fi
-    local base="/org/kde/KWin/InputDevice" names dev path current found=0
+    local base="/org/kde/KWin/InputDevice" names dev path current saved found=0
     if ! names=$(busctl --user get-property org.kde.KWin "$base" \
             org.kde.KWin.InputDeviceManager devicesSysNames 2>/dev/null); then
         warn "touchscreen: KWin's input devices could not be read; bind it in System Settings, Touchscreen"
@@ -231,13 +252,21 @@ map_touch_kwin() {
         current=$(kwin_device_prop "$path" outputName)
         current="${current#\"}"
         current="${current%\"}"
+        saved=""
+        [ -n "$current" ] || saved=$(kwin_saved_output "$path")
         if [ "$current" = "$connector" ]; then
             log "touchscreen: already bound to the Edge (${connector})"
-        elif [ -n "$current" ]; then
-            log "touchscreen: bound to ${current} already, so it was left alone"
+        elif [ -n "$current" ] || { [ -n "$saved" ] && [ "$saved" != "$connector" ]; }; then
+            log "touchscreen: bound to ${current:-$saved} already, so it was left alone"
         elif busctl --user set-property org.kde.KWin "$path" org.kde.KWin.InputDevice \
                 outputName s "$connector" 2>/dev/null; then
-            log "touchscreen bound to the Edge (${connector})"
+            # Set again when kcminputrc already names the Edge, which
+            # changes nothing there and fills in outputName.
+            if [ "$saved" = "$connector" ]; then
+                log "touchscreen: already bound to the Edge (${connector})"
+            else
+                log "touchscreen bound to the Edge (${connector})"
+            fi
         else
             warn "touchscreen: KWin did not take the binding; set it in System Settings, Touchscreen"
         fi
