@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **With Hyprland's Lua config the window rule was never read.** Hyprland
+  0.55 and later with `hyprland.lua` (Omarchy, for one) load neither
+  `hyprland.conf` nor its `windowrule` lines. The script now writes the rule
+  as a Lua module there, for `hyprland.lua` to load with
+  `require("edge-dashboard")`
+- **On Hyprland, taps on the Edge landed on the main screen.** The Edge's
+  touchscreen names no output, so Hyprland maps it to the focused monitor.
+  The Lua module now binds it to the monitor whose description names the
+  Edge, also when the Edge is plugged in later
+- **On Hyprland the Edge could come up scaled** (1.6 on CachyOS, from its
+  automatic scale), with the dashboard laid out smaller. The Lua module sets
+  the Edge to scale 1
+
 ## 1.9.1 · 14 December 2026
 
 ### New
