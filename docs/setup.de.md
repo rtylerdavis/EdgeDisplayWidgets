@@ -137,7 +137,8 @@ Zielbildschirm des Touchscreens, die Einstellung unter Systemeinstellungen,
 Touchscreen. Unter GNOME schreibt es Hersteller, Produkt und Seriennummer des
 Edge, so wie GNOME sie meldet, in `org.gnome.desktop.peripherals.touchscreen`;
 etwas anderes nimmt GNOME dort nicht an. Der Edge muss angeschlossen sein,
-wenn das Skript läuft. Eine schon gesetzte Zuordnung bleibt, wie sie ist.
+wenn das Skript läuft, und unter Plasma als einer seiner Bildschirme
+erscheinen. Eine schon gesetzte Zuordnung bleibt, wie sie ist.
 Rückgängig machen unter Plasma: auf dieser Einstellungsseite einen anderen
 Bildschirm wählen; unter GNOME:
 

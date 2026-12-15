@@ -135,7 +135,8 @@ under Wayland, `scripts/window-rule.sh` binds it to the Edge. On Plasma it
 sets the touchscreen's target display, the setting under System Settings,
 Touchscreen. On GNOME it writes the Edge's vendor, product and serial number,
 as GNOME reports them, into `org.gnome.desktop.peripherals.touchscreen`; GNOME
-takes nothing else there. The Edge has to be connected when the script runs.
+takes nothing else there. The Edge has to be connected when the script runs,
+and on Plasma shown as one of its screens.
 A binding that is already set is left alone. To undo it on Plasma, pick
 another display on that settings page; on GNOME:
 
