@@ -35,6 +35,13 @@
   two, with apps waiting on the desktop portal. Closing the page shortcuts'
   portal session at logout started the portal again; it no longer does
   ([#12](https://github.com/LabRaTox/EdgeDisplayWidgets/pull/12))
+- **On KDE Plasma and GNOME, taps on the Edge could land on another screen.**
+  The Edge's touchscreen names no output, so the desktop mapped it to the main
+  monitor or a laptop's own panel. `scripts/window-rule.sh`, which the
+  installer runs, now binds it to the Edge: the touchscreen's target display
+  on Plasma, and on GNOME the Edge's entry in
+  `org.gnome.desktop.peripherals.touchscreen`. A binding already set is left
+  alone
 
 ## 1.9.1 · 14 December 2026
 
