@@ -235,7 +235,7 @@ ein Doppelklick öffnet einen Ordner, und `Ausführen` löst die Aktion aus, um
 sie zu prüfen, ohne den Editor zu verlassen.
 
 **Ohne eigene Kachel.** Das Deck braucht keinen Platz auf der Seite: Mit
-**Schnellaktionen-Taste** unter Konfigurieren auf einem Herzschlag-Streifen
+**Schnellaktionen-Taste** unter „Herzschlag einstellen“ auf einem Streifen
 öffnet eine Taste neben der Uhr dasselbe Deck über der Seite. Eine Aktion,
 die durchgeht, schließt es wieder, ebenso ein Tippen daneben oder eine halbe
 Minute ohne Berührung.
@@ -463,6 +463,24 @@ sitzt. Ohne ihn ändert sich an den Seiten nichts.
     widgets:
       - { id: heartbeat, col: 1, row: 1, rowspan: 4, pinned: true,
           options: { orientation: vertical } }
+```
+
+### Elemente im Herzschlag-Streifen
+
+Der Herzschlag-Streifen kann in seiner Mitte bis zu drei kleine Elemente
+anderer Widgets zeigen: Unter „Herzschlag einstellen“ listet
+**Elemente anderer Widgets** jedes Widget auf, das eines anbietet, und der
+Streifen zeigt die gewählten in dieser Reihenfolge. Das Wetter bietet das
+Symbol und die Temperatur von jetzt mit dem Höchst- und Tiefstwert von heute
+an. Jedes Element sitzt in einer Pille in seiner eigenen Farbe, ist in der
+Länge begrenzt, hält Abstand zu den eigenen Teilen des Streifens und dreht
+sich mit einem senkrechten Streifen mit. Der Streifen zeigt so viele, wie
+Platz haben, der Reihe nach; auf einem senkrechten Streifen mit seinen
+eigenen Teilen kann das eines sein.
+
+```yaml
+      - { id: heartbeat, col: 1, row: 1, colspan: 4, rowspan: 1,
+          options: { items: [weather] } }
 ```
 
 ### Seiten wechseln

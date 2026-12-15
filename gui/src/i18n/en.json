@@ -186,6 +186,8 @@
   "layout.picker_none": "No widget matches.",
   "layout.picker_current": "in this space",
   "layout.picker_on_page": "on this page",
+  "layout.strip_items.add": "Add an item…",
+  "layout.strip_items.none": "No widget offers an item for the strip yet.",
   "about.title": "About",
   "about.description": "Settings for the Edge Dashboard on the Corsair Xeneon Edge.",
   "about.version": "Version",

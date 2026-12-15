@@ -186,6 +186,8 @@
   "layout.picker_none": "Kein Widget passt.",
   "layout.picker_current": "in diesem Feld",
   "layout.picker_on_page": "auf dieser Seite",
+  "layout.strip_items.add": "Element hinzufügen …",
+  "layout.strip_items.none": "Noch bietet kein Widget ein Element für den Streifen an.",
   "about.title": "Über",
   "about.description": "Einstellungen für das Edge Dashboard auf dem Corsair Xeneon Edge.",
   "about.version": "Version",
