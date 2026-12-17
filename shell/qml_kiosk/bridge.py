@@ -197,9 +197,13 @@ class Bridge(QObject):
         bus = QDBusConnection.sessionBus()
         if not bus.isConnected():
             return
-        names = ("org.freedesktop.ScreenSaver", "/ScreenSaver", "org.freedesktop.ScreenSaver")
-        bus.connect(*names, "ActiveChanged", self._locker, SLOT("activeChanged(bool)"))
-        reply = QDBusInterface(*names, bus).call("GetActive")
+        service = interface = "org.freedesktop.ScreenSaver"
+        # KDE answers and signals on /ScreenSaver. hypridle (Hyprland) answers on
+        # both paths, but sends its signal only from the long one.
+        for path in ("/ScreenSaver", "/org/freedesktop/ScreenSaver"):
+            bus.connect(service, path, interface, "ActiveChanged",
+                        self._locker, SLOT("activeChanged(bool)"))
+        reply = QDBusInterface(service, "/ScreenSaver", interface, bus).call("GetActive")
         if reply.type() == QDBusMessage.MessageType.ReplyMessage and reply.arguments():
             self._locked = bool(reply.arguments()[0])
 
