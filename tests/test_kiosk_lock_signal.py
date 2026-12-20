@@ -1,4 +1,4 @@
-"""The kiosk notices a locked session, on KDE and with hypridle on Hyprland."""
+"""The kiosk notices a locked session: on KDE, with hypridle, and in device mode."""
 
 from __future__ import annotations
 
@@ -87,3 +87,51 @@ def test_lock_and_unlock_are_noticed_once(tmp_path, paths):
     run = subprocess.run(["dbus-run-session", "--", PYTHON, str(script), "kiosk", *paths],
                          env=env, capture_output=True, text=True, timeout=30)
     assert "seen False True False" in run.stdout, run.stdout + run.stderr
+
+
+#: The kiosk's bridge, and the file that device mode's lock watcher keeps while the
+#: session is locked. Every step waits for the one before. argv: "locked" to start so.
+FILE_SCRIPT = '''
+import os, pathlib, sys
+from PySide6.QtCore import QCoreApplication, QTimer
+
+from bridge import Bridge
+
+app = QCoreApplication(sys.argv)
+file = pathlib.Path(os.environ["XDG_RUNTIME_DIR"], "edge-device", "locked")
+if "locked" in sys.argv:
+    file.parent.mkdir()
+    file.touch()
+bridge = Bridge(url="ws://127.0.0.1:9/ws")
+seen = [bridge.locked]
+
+def changed():
+    seen.append(bridge.locked)
+    if bridge.locked:
+        file.unlink()
+    else:
+        app.quit()
+
+bridge.lockChanged.connect(changed)
+QTimer.singleShot(0, file.unlink if bridge.locked else file.touch)
+QTimer.singleShot(10_000, app.quit)
+app.exec()
+print("seen", *seen)
+'''
+
+
+@pytest.mark.skipif(not can_run(), reason="needs dbus-run-session and the system's PySide6")
+@pytest.mark.parametrize(("start", "expected"), [
+    pytest.param([], "seen False True False", id="locks"),
+    pytest.param(["locked"], "seen True False", id="starts locked"),
+])
+def test_device_modes_lock_file_is_followed(tmp_path, start, expected):
+    script = tmp_path / "lock_file.py"
+    script.write_text(FILE_SCRIPT)
+    runtime = tmp_path / "runtime"
+    runtime.mkdir(mode=0o700)
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "shell/qml_kiosk"), "QT_QPA_PLATFORM": "offscreen",
+           "XDG_RUNTIME_DIR": str(runtime)}
+    run = subprocess.run(["dbus-run-session", "--", PYTHON, str(script), *start],
+                         env=env, capture_output=True, text=True, timeout=30)
+    assert expected in run.stdout, run.stdout + run.stderr

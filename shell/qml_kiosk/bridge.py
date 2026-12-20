@@ -24,6 +24,7 @@ import yaml
 from PySide6.QtCore import (
     SLOT,
     Property,
+    QFileSystemWatcher,
     QObject,
     QProcess,
     QProcessEnvironment,
@@ -192,6 +193,20 @@ class Bridge(QObject):
         is locked (the lock watcher switching the Edge back on in the morning)
         comes up on the lock screen, without showing the dashboard first.
         """
+        self._locker_says = False
+        # In device mode its lock watcher learns of every lock from the desktop
+        # itself, and keeps this file while one lasts. Not every desktop sends
+        # the signal below: with hyprlock next to Noctalia nothing does.
+        runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+        self._lock_file = pathlib.Path(runtime, "edge-device", "locked")
+        try:
+            self._lock_file.parent.mkdir(mode=0o700, exist_ok=True)
+            self._lock_folder = QFileSystemWatcher([str(self._lock_file.parent)], self)
+            self._lock_folder.directoryChanged.connect(self._update_locked)
+        except OSError as exc:
+            print(f"kiosk: cannot follow {self._lock_file}: {exc}", file=sys.stderr, flush=True)
+        self._locked = self._lock_file.exists()
+
         self._locker = _ScreenLocker(self)
         self._locker.changed.connect(self._set_locked)
         bus = QDBusConnection.sessionBus()
@@ -205,10 +220,16 @@ class Bridge(QObject):
                         self._locker, SLOT("activeChanged(bool)"))
         reply = QDBusInterface(service, "/ScreenSaver", interface, bus).call("GetActive")
         if reply.type() == QDBusMessage.MessageType.ReplyMessage and reply.arguments():
-            self._locked = bool(reply.arguments()[0])
+            self._locker_says = bool(reply.arguments()[0])
+            self._locked = self._locked or self._locker_says
 
     @Slot(bool)
     def _set_locked(self, locked: bool) -> None:
+        self._locker_says = locked
+        self._update_locked()
+
+    def _update_locked(self) -> None:
+        locked = self._locker_says or self._lock_file.exists()
         if locked != self._locked:
             self._locked = locked
             self.lockChanged.emit()
