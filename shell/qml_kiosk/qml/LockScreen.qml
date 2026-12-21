@@ -228,7 +228,7 @@ Item {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             spacing: 12
-            visible: root.weatherMode !== "off" && root.weather !== null && root.weather.available === true
+            visible: root.weatherMode !== "off" && !!root.weather && root.weather.available === true
             readonly property var current: root.weather && root.weather.current ? root.weather.current : ({})
             readonly property var daily: root.weather && root.weather.daily ? root.weather.daily : ({})
             readonly property var hourly: root.weather && root.weather.hourly ? root.weather.hourly : ({})
